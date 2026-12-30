@@ -133,6 +133,7 @@ export function MazeGame({ initialLevel = 1, onLevelComplete }: MazeGameProps) {
   const position = useRef<Cell>(maze.start);
   const keyRef = useRef(false);
   const phaseRef = useRef<Phase>('playing');
+  const dragging = useRef(false);
 
   const reset = useCallback((nextLevel = level) => {
     setLevel(nextLevel);
@@ -167,6 +168,33 @@ export function MazeGame({ initialLevel = 1, onLevelComplete }: MazeGameProps) {
       onLevelComplete?.({ level, time: seconds, moves: moves + 1 });
     }
   }, [maze, level, seconds, moves, onLevelComplete]);
+
+
+  const moveTowardPointer = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragging.current || phaseRef.current !== 'playing') return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const extent = Math.max(maze.rows, maze.cols) * CELL * 1.18;
+    const scale = extent / Math.min(rect.width, rect.height);
+    const worldX = (event.clientX - rect.left - rect.width / 2) * scale;
+    const worldZ = (event.clientY - rect.top - rect.height / 2) * scale;
+    const target = {
+      col: Math.max(0, Math.min(maze.cols - 1, Math.round(worldX / CELL + (maze.cols - 1) / 2))),
+      row: Math.max(0, Math.min(maze.rows - 1, Math.round(worldZ / CELL + (maze.rows - 1) / 2))),
+    };
+
+    // Advance one cell at a time so dragging can never pass through a wall.
+    let safety = maze.rows + maze.cols;
+    while (safety-- > 0 && (position.current.row !== target.row || position.current.col !== target.col)) {
+      const rowDiff = target.row - position.current.row;
+      const colDiff = target.col - position.current.col;
+      const direction = Math.abs(colDiff) > Math.abs(rowDiff)
+        ? (colDiff < 0 ? 'left' : 'right')
+        : (rowDiff < 0 ? 'up' : 'down');
+      const before = position.current;
+      onMove(direction);
+      if (position.current === before || (position.current.row === before.row && position.current.col === before.col)) break;
+    }
+  }, [maze, onMove]);
 
   useEffect(() => {
     let repeatTimer: number | undefined;
@@ -231,7 +259,7 @@ export function MazeGame({ initialLevel = 1, onLevelComplete }: MazeGameProps) {
         <div><span className="hud-label">MOVES</span><strong>{moves}</strong></div>
         <div className={hasKey ? 'key-state found' : 'key-state'}>{hasKey ? 'KEY FOUND' : 'KEY MISSING'}</div>
       </div>
-      <div className="maze-board">
+      <div className="maze-board" onPointerDown={(event) => { if (event.button !== 0) return; dragging.current = true; event.currentTarget.setPointerCapture(event.pointerId); moveTowardPointer(event); }} onPointerMove={moveTowardPointer} onPointerUp={() => { dragging.current = false; }} onPointerCancel={() => { dragging.current = false; }} style={{ cursor: dragging.current ? 'grabbing' : 'grab' }}>
         <Canvas orthographic camera={{ position: [0, 20, 0], zoom: 42, near: 0.1, far: 100 }} dpr={[1, 1.5]} shadows>
           <color attach="background" args={['#19233d']} />
           <MazeWorld maze={maze} playerCell={playerCell} hasKey={hasKey} />
@@ -249,7 +277,7 @@ export function MazeGame({ initialLevel = 1, onLevelComplete }: MazeGameProps) {
         <button className="restart-button" onClick={() => reset(level)}>↻ RESTART</button>
       </div>
       <div className="maze-controls">
-        <div className="desktop-controls"><span className="control-key">W A S D</span><span>or</span><span className="control-key">ARROWS</span><span>MOVE</span><span className="control-key">R</span><span>RESTART</span></div>
+        <div className="desktop-controls"><span className="control-key">W A S D</span><span>or</span><span className="control-key">ARROWS</span><span>MOVE · DRAG MOUSE</span><span className="control-key">R</span><span>RESTART</span></div>
         <div className="dpad">
           <button aria-label="Move up" onClick={() => onMove('up')}>↑</button>
           <div><button aria-label="Move left" onClick={() => onMove('left')}>←</button><button aria-label="Move down" onClick={() => onMove('down')}>↓</button><button aria-label="Move right" onClick={() => onMove('right')}>→</button></div>
