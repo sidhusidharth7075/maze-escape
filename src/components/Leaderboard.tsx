@@ -2,9 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { Crown, RefreshCw, Trophy, Wifi } from 'lucide-react';
 import { getGlobalScores, supabase, supabaseConfigured, type Score } from '../lib/supabase';
 
-type Props = { compact?: boolean };
+type Props = { compact?: boolean; gameId?: string; title?: string };
 
-export function Leaderboard({ compact = false }: Props) {
+export function Leaderboard({ compact = false, gameId = 'maze-escape', title = 'GAME LEADERBOARD' }: Props) {
   const [scores, setScores] = useState<Score[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -12,20 +12,20 @@ export function Leaderboard({ compact = false }: Props) {
   const load = useCallback(async () => {
     try {
       setError('');
-      setScores(await getGlobalScores());
+      setScores(await getGlobalScores(gameId));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load leaderboard.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [gameId]);
 
   useEffect(() => {
     void load();
     if (!supabase) return;
     const channel = supabase
-      .channel(compact ? 'maze-leaderboard-home' : 'maze-leaderboard-page')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'maze_scores' }, () => { void load(); })
+      .channel(compact ? `leaderboard-${gameId}-home` : `leaderboard-${gameId}-page`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'game_scores' }, () => { void load(); })
       .subscribe();
     // A light refresh fallback keeps the list fresh if realtime is temporarily disconnected.
     const refresh = window.setInterval(() => { void load(); }, 30000);
@@ -38,7 +38,7 @@ export function Leaderboard({ compact = false }: Props) {
   return (
     <aside className={compact ? 'leaderboard-panel leaderboard-compact' : 'leaderboard-panel leaderboard-full'}>
       <div className="leaderboard-panel-heading">
-        <div><div className="eyebrow"><span /> THE COMMUNITY</div><h3><Trophy size={18}/> GLOBAL LEADERBOARD</h3></div>
+        <div><div className="eyebrow"><span /> THE COMMUNITY</div><h3><Trophy size={18}/> {title}</h3></div>
         <span className="live-indicator"><i /> LIVE</span>
       </div>
       {!supabaseConfigured && <div className="leaderboard-state">Connect Supabase to show global rankings.</div>}
