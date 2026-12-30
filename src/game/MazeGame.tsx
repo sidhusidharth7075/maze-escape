@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Canvas, useThree } from '@react-three/fiber';
 import { Float, Sparkles } from '@react-three/drei';
 import * as THREE from 'three';
 import { cellIsWall, cellKey, createMaze, type Cell, type Maze } from './maze';
@@ -128,7 +128,6 @@ export function MazeGame() {
   const [moves, setMoves] = useState(0);
   const position = useRef(maze.start);
   const input = useRef(new Set<string>());
-  const lastMove = useRef(0);
   const keyRef = useRef(false);
   const phaseRef = useRef<Phase>('playing');
 
@@ -161,10 +160,6 @@ export function MazeGame() {
       window.removeEventListener('keyup', keyUp);
     };
   }, [level, reset]);
-
-  useFramePlaceholder: {
-    // Intentionally empty label keeps no runtime hook outside Canvas.
-  }
 
   useEffect(() => {
     const timer = window.setInterval(() => {
