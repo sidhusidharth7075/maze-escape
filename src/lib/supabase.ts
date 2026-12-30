@@ -16,6 +16,9 @@ export type Score = {
   updated_at: string;
 };
 
+export type GameScore = Score & { score: number; wins: number };
+
+
 export async function startGuestSession() {
   if (!supabase) return null;
   const { data: { session } } = await supabase.auth.getSession();
@@ -28,45 +31,49 @@ export async function startGuestSession() {
 export async function saveGlobalScore(userId: string, username: string, level: number, time: number, moves: number) {
   if (!supabase) throw new Error('Global leaderboard is not configured yet.');
   const { data: current, error: readError } = await supabase
-    .from('maze_scores').select('*').eq('user_id', userId).maybeSingle();
+    .from('game_scores').select('*').eq('game_id', 'maze-escape').eq('user_id', userId).maybeSingle();
   if (readError) throw readError;
 
   const isHigher = !current || level > current.highest_level;
   const sameLevelFaster = current && level === current.highest_level && time < current.best_time;
   const next = {
+    game_id: 'maze-escape',
     user_id: userId,
     username,
+    score: Math.max(level, current?.score ?? 0),
     highest_level: Math.max(level, current?.highest_level ?? 0),
     best_time: isHigher ? time : sameLevelFaster ? time : current?.best_time ?? time,
     best_moves: isHigher ? moves : sameLevelFaster ? moves : current?.best_moves ?? moves,
+    wins: current?.wins ?? 0,
     updated_at: new Date().toISOString(),
   };
-  const { error } = await supabase.from('maze_scores').upsert(next, { onConflict: 'user_id' });
+  const { error } = await supabase.from('game_scores').upsert(next, { onConflict: 'game_id,user_id' });
   if (error) throw error;
 }
 
-export async function getPlayerProgress(userId: string) {
+export async function getPlayerProgress(userId: string, gameId = 'maze-escape') {
   if (!supabase) return 1;
   const { data, error } = await supabase
-    .from('maze_scores')
+    .from('game_scores')
     .select('highest_level')
+    .eq('game_id', gameId)
     .eq('user_id', userId)
     .maybeSingle();
   if (error) throw error;
-  // highest_level stores the last completed level, so resume at the next one.
   return Math.max(1, (data?.highest_level ?? 0) + 1);
 }
 
-export async function getGlobalScores() {
+export async function getGlobalScores(gameId = 'maze-escape') {
   if (!supabase) throw new Error('Global leaderboard is not configured yet.');
   const { data, error } = await supabase
-    .from('maze_scores')
-    .select('username, highest_level, best_time, best_moves, updated_at')
+    .from('game_scores')
+    .select('username, highest_level, best_time, best_moves, updated_at, score, wins')
+    .eq('game_id', gameId)
     .order('highest_level', { ascending: false })
     .order('best_time', { ascending: true })
     .limit(50);
   if (error) throw error;
-  return (data ?? []) as Score[];
+  return (data ?? []) as GameScore[];
 }
 
 export async function registerWithEmail(email: string, password: string, username: string) {
@@ -107,8 +114,9 @@ export async function signOutAccount() {
 export async function getPlayerAccountName(userId: string, fallback: string) {
   if (!supabase) return fallback;
   const { data, error } = await supabase
-    .from('maze_scores')
+    .from('game_scores')
     .select('username')
+    .eq('game_id', 'maze-escape')
     .eq('user_id', userId)
     .maybeSingle();
   if (error) throw error;
