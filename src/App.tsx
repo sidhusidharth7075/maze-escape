@@ -20,6 +20,7 @@ export default function App() {
   const [activeName, setActiveName] = useState(savedName);
   const [guestId, setGuestId] = useState<string | null>(null);
   const [startLevel, setStartLevel] = useState(1);
+  const [sudokuLevel, setSudokuLevel] = useState(1);
   const [authBusy, setAuthBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [help, setHelp] = useState(false);
@@ -39,14 +40,16 @@ export default function App() {
           session.user.user_metadata?.username ||
           session.user.email?.split('@')[0]?.slice(0, 18) ||
           'Player';
-        const [resumeAt, playerName] = await Promise.all([
+        const [resumeAt, sudokuResumeAt, playerName] = await Promise.all([
           getPlayerProgress(id),
+          getPlayerProgress(id, 'sudoku'),
           getPlayerAccountName(id, fallbackName),
         ]);
         if (!active) return;
 
         setGuestId(id);
         setStartLevel(resumeAt);
+        setSudokuLevel(sudokuResumeAt);
         setActiveName(playerName);
         localStorage.setItem('maze-escape-username', playerName);
         setScreen('home');
@@ -99,8 +102,9 @@ export default function App() {
         playerName = await getPlayerAccountName(id, localStorage.getItem('maze-escape-username') || email.trim().split('@')[0].slice(0, 18));
       }
       setGuestId(id);
-      const resumeAt = await getPlayerProgress(id);
+      const [resumeAt, sudokuResumeAt] = await Promise.all([getPlayerProgress(id), getPlayerProgress(id, 'sudoku')]);
       setStartLevel(resumeAt);
+      setSudokuLevel(sudokuResumeAt);
       setActiveName(playerName);
       localStorage.setItem('maze-escape-username', playerName);
       setScreen('home');
@@ -252,12 +256,12 @@ export default function App() {
           <div className="section-heading"><div><div className="eyebrow"><span /> PLAYER: {activeName.toUpperCase()}</div><h2>NUMBER <em>LOGIC</em></h2></div><div className="game-heading-actions"><button className="back-button" onClick={() => setScreen('home')}>← GAME LIBRARY</button></div></div>
           {notice && <p className="app-notice game-notice">{notice}</p>}
           <div className="game-dashboard">
-            <div className="game-main"><SudokuGame onComplete={(result) => {
+            <div className="game-main"><SudokuGame key={sudokuLevel} level={sudokuLevel} onComplete={(result) => {
               if (!guestId) { setNotice('Puzzle completed. Sign in to save your Sudoku score.'); return; }
-              void saveSudokuScore(guestId, activeName, result.seconds, result.mistakes)
-                .then(() => setNotice('Your Sudoku result has been saved to its leaderboard!'))
+              void saveSudokuScore(guestId, activeName, result.level, result.seconds, result.mistakes)
+                .then(() => setNotice(`Sudoku level ${result.level} saved to your leaderboard!`))
                 .catch((err) => setNotice('Sudoku score could not be saved: ' + (err instanceof Error ? err.message : 'Unknown error')));
-            }} /></div>
+            }} onNext={() => { setSudokuLevel(level => level + 1); setNotice(''); }} /></div>
             <Leaderboard compact gameId="sudoku" title="SUDOKU RANKINGS" mode="sudoku" />
           </div>
         </section>
