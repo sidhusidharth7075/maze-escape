@@ -23,7 +23,7 @@ export default function App() {
   const [help, setHelp] = useState(false);
 
   const enterAccount = async () => {
-    const cleanName = username.trim().replace(/\\s+/g, ' ');
+    const cleanName = username.trim().replace(/\s+/g, ' ');
     if (!supabaseConfigured) {
       setNotice('Account services are unavailable. Check your Supabase environment settings.');
       return;
@@ -32,7 +32,7 @@ export default function App() {
       setNotice('Choose a player name between 2 and 18 characters.');
       return;
     }
-    if (!email.trim() || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim())) {
+    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       setNotice('Enter a valid email address.');
       return;
     }
