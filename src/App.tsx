@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ArrowRight, HelpCircle, LockKeyhole, Mail, Play, Sparkles, UserRound } from 'lucide-react';
 import { MazeGame } from './game/MazeGame';
 import { Leaderboard } from './components/Leaderboard';
-import { getPlayerProgress, registerWithEmail, saveGlobalScore, signInWithEmail, signOutAccount, supabaseConfigured } from './lib/supabase';
+import { getPlayerAccountName, getPlayerProgress, registerWithEmail, saveGlobalScore, signInWithEmail, signOutAccount, supabaseConfigured } from './lib/supabase';
 
 type Screen = 'home' | 'game';
 type AuthMode = 'register' | 'login';
@@ -56,7 +56,7 @@ export default function App() {
         id = result.userId;
       } else {
         id = await signInWithEmail(email.trim(), password);
-        playerName = localStorage.getItem('maze-escape-username') || email.trim().split('@')[0].slice(0, 18);
+        playerName = await getPlayerAccountName(id, localStorage.getItem('maze-escape-username') || email.trim().split('@')[0].slice(0, 18));
       }
       setGuestId(id);
       const resumeAt = await getPlayerProgress(id);
