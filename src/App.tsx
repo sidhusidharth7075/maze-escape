@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowRight, HelpCircle, LockKeyhole, Mail, Play, Sparkles, UserRound } from 'lucide-react';
 import { MazeGame } from './game/MazeGame';
 import { Leaderboard } from './components/Leaderboard';
-import { getPlayerAccountName, getPlayerProgress, registerWithEmail, saveGlobalScore, signInWithEmail, signOutAccount, supabaseConfigured } from './lib/supabase';
+import { getPlayerAccountName, getPlayerProgress, registerWithEmail, saveGlobalScore, signInWithEmail, signOutAccount, supabase, supabaseConfigured } from './lib/supabase';
 
 type Screen = 'home' | 'game';
 type AuthMode = 'register' | 'login';
@@ -10,6 +10,7 @@ const savedName = localStorage.getItem('maze-escape-username') ?? '';
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>('home');
+  const [checkingSession, setCheckingSession] = useState(true);
   const [showAuth, setShowAuth] = useState(false);
   const [authMode, setAuthMode] = useState<AuthMode>('register');
   const [username, setUsername] = useState(savedName);
@@ -21,6 +22,44 @@ export default function App() {
   const [authBusy, setAuthBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [help, setHelp] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    const restoreSession = async () => {
+      try {
+        if (!supabase) return;
+        const { data: { session }, error } = await supabase.auth.getSession();
+        if (error) throw error;
+        if (!active || !session?.user) return;
+
+        const id = session.user.id;
+        const fallbackName =
+          session.user.user_metadata?.username ||
+          session.user.email?.split('@')[0]?.slice(0, 18) ||
+          'Player';
+        const [resumeAt, playerName] = await Promise.all([
+          getPlayerProgress(id),
+          getPlayerAccountName(id, fallbackName),
+        ]);
+        if (!active) return;
+
+        setGuestId(id);
+        setStartLevel(resumeAt);
+        setActiveName(playerName);
+        localStorage.setItem('maze-escape-username', playerName);
+        setScreen('game');
+      } catch (err) {
+        console.error('Could not restore MAZE ESCAPE session:', err);
+        if (active) setNotice('We could not restore your saved session. Please sign in again.');
+      } finally {
+        if (active) setCheckingSession(false);
+      }
+    };
+
+    void restoreSession();
+    return () => { active = false; };
+  }, []);
 
   const enterAccount = async () => {
     const cleanName = username.trim().replace(/\s+/g, ' ');
@@ -100,6 +139,18 @@ export default function App() {
       setNotice(err instanceof Error ? err.message : 'Could not sign out.');
     }
   };
+
+  if (checkingSession) {
+    return (
+      <main className="app">
+        <section className="landing-copy" aria-live="polite">
+          <div className="eyebrow"><span /> MAZE ESCAPE</div>
+          <h1>RESTORING<br /><em>YOUR</em> SESSION<span>.</span></h1>
+          <p className="landing-text">Checking your saved player session…</p>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <main className="app">
