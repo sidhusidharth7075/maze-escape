@@ -48,7 +48,13 @@ export default function App() {
       await saveGlobalScore(guestId, activeName, result.level, result.time, result.moves);
       setNotice('Your score has been saved to the global leaderboard!');
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Score could not be saved.');
+      console.error('MAZE ESCAPE score submission failed:', err);
+      const message = err instanceof Error
+        ? err.message
+        : typeof err === 'object' && err !== null && 'message' in err && typeof err.message === 'string'
+          ? err.message
+          : 'Unknown database error. Check the browser console and Supabase policies.';
+      setNotice(`Score could not be saved: ${message}`);
     }
   };
 
