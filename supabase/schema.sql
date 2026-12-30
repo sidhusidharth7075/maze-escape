@@ -12,6 +12,11 @@ create table if not exists public.maze_scores (
 
 alter table public.maze_scores enable row level security;
 
+-- SQL-created tables may need explicit Data API privileges in addition to RLS policies.
+grant usage on schema public to anon, authenticated;
+grant select on public.maze_scores to anon, authenticated;
+grant insert, update on public.maze_scores to authenticated;
+
 drop policy if exists "Scores are visible to everyone" on public.maze_scores;
 create policy "Scores are visible to everyone"
   on public.maze_scores for select using (true);
