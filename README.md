@@ -4,7 +4,7 @@ A browser-based top-down 3D maze puzzle game built with React, TypeScript, Vite 
 
 ## Product direction — Version 1
 
-MAZE ESCAPE V1 is a **basic, dark-themed gaming website** focused on one polished maze game, guest-only player identity, returning-player recognition on the same browser, and a shared global leaderboard. Social features are deferred.
+MAZE ESCAPE V1 is a **basic, dark-themed gaming website** focused on one polished maze game, email/password accounts, returning-player progress across devices, and a shared global leaderboard. Social features are deferred.
 
 The approved requirements, acceptance criteria, implementation milestones and manual test checklist are in [docs/PRODUCT_REQUIREMENTS_V1.md](docs/PRODUCT_REQUIREMENTS_V1.md).
 
@@ -41,13 +41,13 @@ VITE_SUPABASE_ANON_KEY=YOUR_SUPABASE_PUBLISHABLE_KEY
 
 .env.local must never be committed. Confirm it is ignored by Git.
 
-## Guest identity and privacy
-- A player chooses a display name before entering the maze.
-- Supabase anonymous authentication supplies a stable UUID and persistent browser session.
-- The display name is a public label, not the player's identity credential.
-- The session recognizes the player in the same browser while browser data remains available. Clearing site data, private browsing or changing devices can lose an anonymous identity.
+## Accounts and privacy
+- Players register with an email address, player name and password (minimum 8 characters in the app).
+- Returning players sign in with the same email and password to recover their saved maze progress across devices.
+- Supabase may require email confirmation. Configure the Supabase Auth email templates and allowed redirect URLs for your deployment.
+- Existing anonymous guest sessions can be upgraded to email/password accounts in place, preserving the same auth UUID and associated score/progress row.
 - Never use a Supabase secret/service-role key in frontend code.
-- See the V1 product requirements for the intended returning-player experience and privacy requirements.
+- Configure password reset and account deletion flows before a public production launch.
 
 ## Score rules
 - The public leaderboard shows up to 50 players.
