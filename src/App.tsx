@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { ArrowRight, HelpCircle, Play, Sparkles, Trophy, UserRound } from 'lucide-react';
+import { ArrowRight, HelpCircle, Play, Sparkles, UserRound } from 'lucide-react';
 import { MazeGame } from './game/MazeGame';
 import { Leaderboard } from './components/Leaderboard';
 import { saveGlobalScore, startGuestSession, supabaseConfigured } from './lib/supabase';
 
-type Screen = 'home' | 'game' | 'leaderboard';
+type Screen = 'home' | 'game';
 const savedName = localStorage.getItem('maze-escape-username') ?? '';
 
 export default function App() {
@@ -68,7 +68,8 @@ export default function App() {
       </header>
 
       {screen === 'home' && (
-        <section className="landing">
+        <section className="home-dashboard">
+        <div className="landing">
           <div className="landing-copy">
             <div className="eyebrow"><span /> THINK FAST. FIND YOUR WAY.</div>
             <h1>LOST IN<br /><em>THE</em> MAZE<span>.</span></h1>
@@ -76,8 +77,7 @@ export default function App() {
             {!showNameEntry ? (
               <div className="landing-actions">
                 <button className="btn-primary start-button" onClick={() => { setNotice(''); setShowNameEntry(true); }}><Play size={17} fill="currentColor" /> PLAY AS GUEST <ArrowRight size={18} /></button>
-                <button className="leaderboard-link" onClick={() => setScreen('leaderboard')}><Trophy size={16}/> GLOBAL LEADERBOARD</button>
-              </div>
+               </div>
             ) : (
               <div className="guest-entry">
                 <label htmlFor="guest-name">CHOOSE YOUR PLAYER NAME</label>
@@ -99,18 +99,22 @@ export default function App() {
             <div className="art-label label-key"><Sparkles size={13} /> GOLDEN KEY</div><div className="art-label label-exit">EXIT PORTAL ↗</div>
             <div className="art-orbit" />
           </div>
+        </div>
+        <Leaderboard compact />
         </section>
       )}
 
       {screen === 'game' && (
         <section className="game-section">
-          <div className="section-heading"><div><div className="eyebrow"><span /> PLAYER: {activeName.toUpperCase()}</div><h2>FIND YOUR WAY <em>OUT</em></h2></div><div className="game-heading-actions"><button className="back-button" onClick={() => setScreen('leaderboard')}><Trophy size={14}/> LEADERBOARD</button><button className="back-button" onClick={() => setScreen('home')}>← MAIN MENU</button></div></div>
+          <div className="section-heading"><div><div className="eyebrow"><span /> PLAYER: {activeName.toUpperCase()}</div><h2>FIND YOUR WAY <em>OUT</em></h2></div><div className="game-heading-actions"><button className="back-button" onClick={() => setScreen('home')}>← MAIN MENU</button></div></div>
           {notice && <p className="app-notice game-notice">{notice}</p>}
-          <MazeGame onLevelComplete={(result) => void onLevelComplete(result)} />
+          <div className="game-dashboard">
+            <div className="game-main"><MazeGame onLevelComplete={(result) => void onLevelComplete(result)} /></div>
+            <Leaderboard compact />
+          </div>
         </section>
       )}
 
-      {screen === 'leaderboard' && <Leaderboard onBack={() => setScreen('home')} />}
 
       {help && <div className="help-popover"><button onClick={() => setHelp(false)}>×</button><strong>HOW TO ESCAPE</strong><p>Use W A S D or the arrow keys to move through the corridors. Find the golden key, then reach the glowing green exit. Walls block your path. Hold a direction to keep moving. Press R to generate a fresh maze.</p></div>}
       <footer className="site-footer"><span>MAZE ESCAPE</span><span>EVERY TURN COUNTS <b>✦</b></span><span>PUZZLE PROTOTYPE · 0.2</span></footer>
