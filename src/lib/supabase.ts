@@ -1,0 +1,58 @@
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+
+const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+
+export const supabaseConfigured = Boolean(url && anonKey);
+export const supabase: SupabaseClient | null = supabaseConfigured
+  ? createClient(url!, anonKey!, { auth: { persistSession: true, autoRefreshToken: true } })
+  : null;
+
+export type Score = {
+  username: string;
+  highest_level: number;
+  best_time: number;
+  best_moves: number;
+  updated_at: string;
+};
+
+export async function startGuestSession() {
+  if (!supabase) return null;
+  const { data: { session } } = await supabase.auth.getSession();
+  if (session) return session.user.id;
+  const { data, error } = await supabase.auth.signInAnonymously();
+  if (error) throw error;
+  return data.user.id;
+}
+
+export async function saveGlobalScore(userId: string, username: string, level: number, time: number, moves: number) {
+  if (!supabase) throw new Error('Global leaderboard is not configured yet.');
+  const { data: current, error: readError } = await supabase
+    .from('maze_scores').select('*').eq('user_id', userId).maybeSingle();
+  if (readError) throw readError;
+
+  const isHigher = !current || level > current.highest_level;
+  const sameLevelFaster = current && level === current.highest_level && time < current.best_time;
+  const next = {
+    user_id: userId,
+    username,
+    highest_level: Math.max(level, current?.highest_level ?? 0),
+    best_time: isHigher ? time : sameLevelFaster ? time : current?.best_time ?? time,
+    best_moves: isHigher ? moves : sameLevelFaster ? moves : current?.best_moves ?? moves,
+    updated_at: new Date().toISOString(),
+  };
+  const { error } = await supabase.from('maze_scores').upsert(next, { onConflict: 'user_id' });
+  if (error) throw error;
+}
+
+export async function getGlobalScores() {
+  if (!supabase) throw new Error('Global leaderboard is not configured yet.');
+  const { data, error } = await supabase
+    .from('maze_scores')
+    .select('username, highest_level, best_time, best_moves, updated_at')
+    .order('highest_level', { ascending: false })
+    .order('best_time', { ascending: true })
+    .limit(50);
+  if (error) throw error;
+  return (data ?? []) as Score[];
+}
