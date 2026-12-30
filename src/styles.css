@@ -55,3 +55,33 @@
 .account-login-link:hover{color:var(--lime)}
 .account-signout{border:1px solid #ffffff30;border-radius:4px;padding:8px 10px;background:transparent;color:#c1cadb;font:9px 'DM Mono',monospace;letter-spacing:.6px}
 .account-signout:hover{border-color:var(--pink);color:var(--pink)}
+
+
+/* Multi-game arcade home */
+.home-main{min-width:0}
+.home-main .landing{min-height:500px}
+.game-library{padding:8px 0 30px}
+.library-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:0 0 17px}
+.library-heading h2{margin:9px 0 0;font-size:clamp(23px,3vw,32px);letter-spacing:-1.3px}
+.library-heading h2 em{color:var(--lime);font-style:normal}
+.library-count{color:#91a0bc;font:9px 'DM Mono',monospace;letter-spacing:.8px}
+.game-card-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.game-card{min-width:0;overflow:hidden;border:1px solid #ffffff20;border-radius:9px;background:linear-gradient(155deg,#1c2946,#141e35);transition:transform .2s,border-color .2s,box-shadow .2s}
+.game-card-live:hover{transform:translateY(-4px);border-color:#c6f36b88;box-shadow:0 16px 35px #05081255}
+.game-card-art{height:132px;position:relative;display:grid;place-items:center;overflow:hidden}
+.maze-card-art{background:radial-gradient(ellipse at center,#34466c,#182440 72%)}
+.mini-maze{width:118px;height:88px;display:grid;place-items:center;border:8px solid #8da5d2;border-radius:5px;background:repeating-linear-gradient(90deg,#263858 0 12px,#111d36 12px 24px);color:#ffe16c;font-size:24px;transform:perspective(180px) rotateX(20deg) rotateZ(-8deg);box-shadow:0 12px 24px #05081299}
+.arena-card-art{background:radial-gradient(ellipse at center,#4b315e,#1a203d 72%);color:#d59bff}
+.mystery-card-art{background:radial-gradient(ellipse at center,#28534f,#17263c 72%);color:#8bf2b6}
+.game-status{position:absolute;top:10px;right:10px;display:inline-flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid #ffffff25;border-radius:4px;background:#101a30c9;color:#dbe4f5;font:8px 'DM Mono',monospace;letter-spacing:.6px}
+.game-status i{width:6px;height:6px;border-radius:50%;background:#8bf2b6;box-shadow:0 0 8px #8bf2b6}
+.game-card-copy{padding:15px}
+.game-card-kicker{color:#9aa8c2;font:8px 'DM Mono',monospace;letter-spacing:.8px}
+.game-card-copy h3{margin:7px 0;font-size:17px;letter-spacing:-.4px}
+.game-card-copy p{min-height:45px;margin:0 0 14px;color:#aab6cc;font-size:11px;line-height:1.55}
+.game-card-play{display:inline-flex;align-items:center;gap:8px;border:0;background:transparent;color:var(--lime);padding:4px 0;font:10px 'DM Mono',monospace;letter-spacing:.7px}
+.game-card-play:hover{color:#e1ff9e}
+.game-card-disabled{display:inline-block;color:#8b96ad;font:9px 'DM Mono',monospace;letter-spacing:.7px}
+.game-card-soon{opacity:.82}
+@media(max-width:1050px){.game-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.game-card:last-child{display:none}}
+@media(max-width:760px){.home-main .landing{min-height:0}.game-library{padding-top:22px}.game-card-grid{grid-template-columns:1fr}.game-card:last-child{display:block}.game-card-art{height:115px}.library-heading{align-items:flex-start;flex-direction:column;gap:8px}.game-card-copy p{min-height:0}}
