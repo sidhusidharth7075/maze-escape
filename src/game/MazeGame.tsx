@@ -120,9 +120,9 @@ function MazeWorld({ maze, playerCell, hasKey }: { maze: Maze; playerCell: Cell;
 }
 
 type Phase = 'playing' | 'won';
-type MazeGameProps = { onLevelComplete?: (result: { level: number; time: number; moves: number }) => void };
-export function MazeGame({ onLevelComplete }: MazeGameProps) {
-  const [level, setLevel] = useState(1);
+type MazeGameProps = { initialLevel?: number; onLevelComplete?: (result: { level: number; time: number; moves: number }) => void };
+export function MazeGame({ initialLevel = 1, onLevelComplete }: MazeGameProps) {
+  const [level, setLevel] = useState(initialLevel);
   const [seed, setSeed] = useState(0);
   const maze = useMemo(() => createMaze(level + seed), [level, seed]);
   const [playerCell, setPlayerCell] = useState<Cell>(maze.start);
