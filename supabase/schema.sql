@@ -34,3 +34,17 @@ create policy "Players can update their own score"
 
 create index if not exists maze_scores_ranking_idx
   on public.maze_scores (highest_level desc, best_time asc);
+
+-- Enable Supabase Realtime for live leaderboard updates.
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (
+       select 1 from pg_publication_tables
+       where pubname = 'supabase_realtime'
+         and schemaname = 'public'
+         and tablename = 'maze_scores'
+     ) then
+    alter publication supabase_realtime add table public.maze_scores;
+  end if;
+end $$;
