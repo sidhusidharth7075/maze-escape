@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, Gamepad2, HelpCircle, LockKeyhole, Mail, Play, Sparkles, UserRound } from 'lucide-react';
 import { MazeGame } from './game/MazeGame';
+import { SudokuGame } from './game/SudokuGame';
 import { Leaderboard } from './components/Leaderboard';
-import { getPlayerAccountName, getPlayerProgress, registerWithEmail, saveGlobalScore, signInWithEmail, signOutAccount, supabase, supabaseConfigured } from './lib/supabase';
+import { getPlayerAccountName, getPlayerProgress, registerWithEmail, saveGlobalScore, saveSudokuScore, signInWithEmail, signOutAccount, supabase, supabaseConfigured } from './lib/supabase';
 
-type Screen = 'home' | 'game';
+type Screen = 'home' | 'game' | 'sudoku';
 type AuthMode = 'register' | 'login';
 const savedName = localStorage.getItem('maze-escape-username') ?? '';
 
@@ -158,7 +159,7 @@ export default function App() {
         <a className="logo" href="/" onClick={(event) => { event.preventDefault(); setScreen('home'); setShowAuth(false); }}>
           <span className="logo-icon">M</span><span>MAZE<span>ESCAPE</span></span>
         </a>
-        <div className="header-right"><span className="online-dot" /> <span>PUZZLE ADVENTURE</span>{guestId && <button className="account-signout" onClick={() => void leaveAccount()}>SIGN OUT</button>}<button className="help-icon" onClick={() => setHelp((v) => !v)} aria-label="How to play"><HelpCircle size={19} /></button></div>
+        <div className="header-right"><span className="online-dot" /> <span>MULTI-GAME ARCADE</span>{guestId && <button className="account-signout" onClick={() => void leaveAccount()}>SIGN OUT</button>}<button className="help-icon" onClick={() => setHelp((v) => !v)} aria-label="How to play"><HelpCircle size={19} /></button></div>
       </header>
 
       {screen === 'home' && (
@@ -216,6 +217,10 @@ export default function App() {
                   <div className="game-card-art maze-card-art"><div className="mini-maze">✦</div><span className="game-status"><i /> PLAYABLE</span></div>
                   <div className="game-card-copy"><div className="game-card-kicker">PUZZLE · STRATEGY</div><h3>MAZE ESCAPE</h3><p>Find the golden key, solve the maze, and race to the exit.</p><button className="game-card-play" onClick={() => { setNotice(''); setScreen('game'); }}>PLAY NOW <ArrowRight size={16}/></button></div>
                 </article>
+                <article className="game-card game-card-live">
+                  <div className="game-card-art sudoku-card-art"><div className="sudoku-card-grid">1 2 3<br/>4 5 6<br/>7 8 9</div><span className="game-status"><i /> PLAYABLE</span></div>
+                  <div className="game-card-copy"><div className="game-card-kicker">NUMBER · LOGIC</div><h3>SUDOKU</h3><p>Fill the 9×9 grid. Every row, column and box needs numbers 1–9.</p><button className="game-card-play" onClick={() => { setNotice(''); setScreen('sudoku'); }}>PLAY NOW <ArrowRight size={16}/></button></div>
+                </article>
                 <article className="game-card game-card-soon">
                   <div className="game-card-art arena-card-art"><Gamepad2 size={48}/><span className="game-status">IN DEVELOPMENT</span></div>
                   <div className="game-card-copy"><div className="game-card-kicker">PARTY · MULTIPLAYER</div><h3>CHAOS ARENA</h3><p>Fast, funny multiplayer challenges are planned for the arcade.</p><span className="game-card-disabled">COMING SOON</span></div>
@@ -238,6 +243,22 @@ export default function App() {
           <div className="game-dashboard">
             <div className="game-main"><MazeGame key={guestId ?? 'account'} initialLevel={startLevel} onLevelComplete={(result) => void onLevelComplete(result)} /></div>
             <Leaderboard compact gameId="maze-escape" title="MAZE ESCAPE RANKINGS" />
+          </div>
+        </section>
+      )}
+
+      {screen === 'sudoku' && (
+        <section className="game-section">
+          <div className="section-heading"><div><div className="eyebrow"><span /> PLAYER: {activeName.toUpperCase()}</div><h2>NUMBER <em>LOGIC</em></h2></div><div className="game-heading-actions"><button className="back-button" onClick={() => setScreen('home')}>← GAME LIBRARY</button></div></div>
+          {notice && <p className="app-notice game-notice">{notice}</p>}
+          <div className="game-dashboard">
+            <div className="game-main"><SudokuGame onComplete={(result) => {
+              if (!guestId) { setNotice('Puzzle completed. Sign in to save your Sudoku score.'); return; }
+              void saveSudokuScore(guestId, activeName, result.seconds, result.mistakes)
+                .then(() => setNotice('Your Sudoku result has been saved to its leaderboard!'))
+                .catch((err) => setNotice('Sudoku score could not be saved: ' + (err instanceof Error ? err.message : 'Unknown error')));
+            }} /></div>
+            <Leaderboard compact gameId="sudoku" title="SUDOKU RANKINGS" mode="sudoku" />
           </div>
         </section>
       )}
