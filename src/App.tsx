@@ -227,7 +227,7 @@ export default function App() {
               </div>
             </section>
           </div>
-          <Leaderboard compact gameId="maze-escape" />
+          <Leaderboard compact gameId="maze-escape" title="MAZE ESCAPE RANKINGS" />
         </section>
       )}
 
@@ -237,7 +237,7 @@ export default function App() {
           {notice && <p className="app-notice game-notice">{notice}</p>}
           <div className="game-dashboard">
             <div className="game-main"><MazeGame key={guestId ?? 'account'} initialLevel={startLevel} onLevelComplete={(result) => void onLevelComplete(result)} /></div>
-            <Leaderboard compact gameId="maze-escape" />
+            <Leaderboard compact gameId="maze-escape" title="MAZE ESCAPE RANKINGS" />
           </div>
         </section>
       )}
