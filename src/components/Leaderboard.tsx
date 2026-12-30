@@ -22,8 +22,9 @@ export function Leaderboard({ compact = false, gameId = 'maze-escape', title = '
 
   useEffect(() => {
     void load();
-    if (!supabase) return;
-    const channel = supabase
+    const client = supabase;
+    if (!client) return;
+    const channel = client
       .channel(compact ? `leaderboard-${gameId}-home` : `leaderboard-${gameId}-page`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'game_scores' }, () => { void load(); })
       .subscribe();
@@ -31,7 +32,7 @@ export function Leaderboard({ compact = false, gameId = 'maze-escape', title = '
     const refresh = window.setInterval(() => { void load(); }, 30000);
     return () => {
       window.clearInterval(refresh);
-      void supabase.removeChannel(channel);
+      void client.removeChannel(channel);
     };
   }, [compact, load]);
 
