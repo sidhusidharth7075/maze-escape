@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
+import { OrthographicCamera } from 'three';
 import { Float, Sparkles } from '@react-three/drei';
 import { cellIsWall, cellKey, createMaze, type Cell, type Maze } from './maze';
 
@@ -13,14 +14,18 @@ function toWorld(maze: Maze, cell: Cell) {
 }
 
 function TopCamera({ maze }: { maze: Maze }) {
-  const { camera } = useThree();
+  const { camera, size } = useThree();
   useEffect(() => {
     const extent = Math.max(maze.rows, maze.cols) * CELL;
+    const ortho = camera as OrthographicCamera;
     camera.position.set(0, extent * 1.42, 0.001);
     camera.up.set(0, 0, -1);
     camera.lookAt(0, 0, 0);
+    // Fit the entire maze inside the available canvas, with breathing room
+    // so the outside boundary walls are never cropped by the board.
+    ortho.zoom = Math.min(size.width, size.height) / (extent * 1.18);
     camera.updateProjectionMatrix();
-  }, [camera, maze]);
+  }, [camera, maze, size.width, size.height]);
   return null;
 }
 
