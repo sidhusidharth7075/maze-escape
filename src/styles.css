@@ -85,3 +85,36 @@
 .game-card-soon{opacity:.82}
 @media(max-width:1050px){.game-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.game-card:last-child{display:none}}
 @media(max-width:760px){.home-main .landing{min-height:0}.game-library{padding-top:22px}.game-card-grid{grid-template-columns:1fr}.game-card:last-child{display:block}.game-card-art{height:115px}.library-heading{align-items:flex-start;flex-direction:column;gap:8px}.game-card-copy p{min-height:0}}
+
+/* Sudoku game */
+.sudoku-shell{position:relative;overflow:hidden;border:1px solid #ffffff20;border-radius:11px;background:linear-gradient(155deg,#1b2742,#111a30);box-shadow:0 18px 55px #05081235}
+.sudoku-hud{min-height:60px;display:flex;align-items:center;gap:28px;padding:12px 18px;border-bottom:1px solid #ffffff16;background:#1a2540}
+.sudoku-hud>div{display:flex;align-items:center;gap:9px}.sudoku-hud span{color:#8e9bb5;font:9px 'DM Mono',monospace;letter-spacing:.8px}.sudoku-hud strong{font:600 14px 'DM Mono',monospace;color:#f2f5fc}
+.sudoku-hud>button{margin-left:auto;display:flex;align-items:center;gap:7px;padding:9px 11px;border:1px solid #ffffff35;border-radius:5px;background:transparent;color:#dbe3f4;font:9px 'DM Mono',monospace;letter-spacing:.5px}
+.sudoku-content{display:grid;grid-template-columns:minmax(300px,520px) minmax(180px,1fr);gap:28px;align-items:center;justify-content:center;padding:28px}
+.sudoku-board{width:min(100%,520px);aspect-ratio:1;display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr);border:2px solid #91a7d1;background:#91a7d1;gap:1px;box-shadow:0 15px 40px #05081255}
+.sudoku-cell{min-width:0;min-height:0;border:0;border-radius:0;background:#1b2947;color:#e7edfa;font-size:clamp(13px,2vw,22px);font-weight:600;padding:0}
+.sudoku-cell.given{background:#273756;color:#fff}
+.sudoku-cell.peer{background:#34476c}
+.sudoku-cell.selected{background:#c6f36b;color:#172033;box-shadow:inset 0 0 0 2px #e4ffa5}
+.sudoku-cell.conflict{color:#ff829d;background:#542c48}
+.sudoku-cell:nth-child(9n+3),.sudoku-cell:nth-child(9n+6){border-right:2px solid #91a7d1}
+.sudoku-cell:nth-child(n+19):nth-child(-n+27),.sudoku-cell:nth-child(n+46):nth-child(-n+54){border-bottom:2px solid #91a7d1}
+.sudoku-side{display:flex;flex-direction:column;gap:18px;max-width:300px}
+.sudoku-instructions .eyebrow i{width:7px;height:7px;border-radius:50%;background:var(--lime)}
+.sudoku-instructions h3{font-size:21px;line-height:1.2;margin:14px 0 8px}
+.sudoku-instructions p,.sudoku-mistake-note{font-size:12px;line-height:1.65;color:#aab6cc}
+.sudoku-numbers{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+.sudoku-numbers button{height:42px;border:1px solid #ffffff25;border-radius:5px;background:#263654;color:#f5f7fd;font-size:16px;font-weight:600}
+.sudoku-numbers button:hover:not(:disabled){border-color:var(--lime);color:var(--lime)}
+.sudoku-numbers button:disabled{opacity:.4;cursor:not-allowed}
+.sudoku-numbers .sudoku-erase{color:var(--pink)}
+.sudoku-hint{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border:1px solid #c6f36b65;border-radius:5px;background:#c6f36b12;color:var(--lime);font:9px 'DM Mono',monospace;letter-spacing:.5px}
+.sudoku-hint:disabled{opacity:.4;cursor:not-allowed}
+.sudoku-mistake-note{margin:0}
+.sudoku-card-art{background:radial-gradient(ellipse at center,#3b4e76,#182440 72%);color:#c6f36b}
+.sudoku-card-grid{display:grid;place-items:center;width:105px;height:105px;border:5px solid #91a7d1;background:repeating-linear-gradient(0deg,transparent 0 29px,#91a7d1 29px 32px),repeating-linear-gradient(90deg,#263654 0 29px,#91a7d1 29px 32px);font:600 16px/1.7 'DM Mono',monospace;letter-spacing:4px;text-align:center;transform:rotate(-7deg);box-shadow:0 12px 25px #05081280}
+.sudoku-complete{position:absolute;inset:0;display:grid;place-items:center;background:#080d1acc;backdrop-filter:blur(5px);z-index:3}
+.sudoku-complete-card{width:min(360px,90%);padding:30px;border:1px solid #c6f36b75;border-radius:10px;background:#202b47;text-align:center;box-shadow:0 25px 70px #0008}
+.sudoku-complete-card>svg{color:var(--lime);margin-bottom:12px}.sudoku-complete-card h2{font-size:27px;margin:12px 0}.sudoku-complete-card p{color:#b9c4d9;font-size:12px;margin:0 0 20px}
+@media(max-width:760px){.sudoku-hud{gap:12px;flex-wrap:wrap;padding:12px}.sudoku-hud>button{margin-left:auto}.sudoku-content{grid-template-columns:1fr;padding:14px;gap:18px}.sudoku-board{width:100%}.sudoku-side{max-width:none}.sudoku-cell{font-size:clamp(12px,4vw,19px)}}
