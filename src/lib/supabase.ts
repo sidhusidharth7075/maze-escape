@@ -103,3 +103,14 @@ export async function signOutAccount() {
   const { error } = await supabase.auth.signOut();
   if (error) throw error;
 }
+
+export async function getPlayerAccountName(userId: string, fallback: string) {
+  if (!supabase) return fallback;
+  const { data, error } = await supabase
+    .from('maze_scores')
+    .select('username')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error) throw error;
+  return data?.username || fallback;
+}
