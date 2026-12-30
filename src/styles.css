@@ -43,3 +43,15 @@
 .game-dashboard .leaderboard-compact{position:sticky;top:16px;max-height:680px}
 @media(max-width:1050px){.home-dashboard{grid-template-columns:minmax(0,1fr) 300px;gap:18px;width:94%}.home-dashboard .landing h1{font-size:clamp(60px,7vw,86px);letter-spacing:-5px}.home-dashboard .landing-art{height:330px}.game-dashboard{grid-template-columns:minmax(0,1fr) 255px;gap:12px}}
 @media(max-width:760px){.home-dashboard{width:90%;grid-template-columns:1fr;padding:20px 0 35px;gap:20px}.home-dashboard .landing{min-height:0;padding:20px 0 10px;grid-template-columns:1fr;gap:0}.home-dashboard .landing-art{height:230px;order:0}.home-dashboard .landing-copy{order:1}.home-dashboard .landing h1{font-size:clamp(64px,16vw,88px);letter-spacing:-5px}.leaderboard-compact{max-height:430px}.game-dashboard{grid-template-columns:1fr}.game-dashboard .leaderboard-compact{position:static;max-height:390px}.game-section{width:94%}}
+
+/* Email account registration and sign-in */
+.account-entry{display:flex;flex-direction:column;gap:9px}
+.account-entry>label{margin:4px 0 0}
+.auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:8px;padding:4px;border-radius:6px;background:#101a30}
+.auth-tabs button{border:0;border-radius:4px;padding:10px 6px;background:transparent;color:#93a0b8;font:9px 'DM Mono',monospace;letter-spacing:.7px}
+.auth-tabs button.active{background:#2a3857;color:var(--lime)}
+.account-entry>p{line-height:1.55}
+.account-login-link{border:0;background:transparent;color:#b7c3d9;font:9px 'DM Mono',monospace;letter-spacing:.5px;text-align:left;padding:8px 0}
+.account-login-link:hover{color:var(--lime)}
+.account-signout{border:1px solid #ffffff30;border-radius:4px;padding:8px 10px;background:transparent;color:#c1cadb;font:9px 'DM Mono',monospace;letter-spacing:.6px}
+.account-signout:hover{border-color:var(--pink);color:var(--pink)}
