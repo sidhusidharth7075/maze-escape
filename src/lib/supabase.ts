@@ -65,13 +65,14 @@ export async function getPlayerProgress(userId: string, gameId = 'maze-escape') 
 
 export async function getGlobalScores(gameId = 'maze-escape') {
   if (!supabase) throw new Error('Global leaderboard is not configured yet.');
-  const { data, error } = await supabase
+  let query = supabase
     .from('game_scores')
     .select('username, highest_level, best_time, best_moves, updated_at, score, wins')
-    .eq('game_id', gameId)
-    .order('highest_level', { ascending: false })
-    .order('best_time', { ascending: true })
-    .limit(50);
+    .eq('game_id', gameId);
+  query = gameId === 'sudoku'
+    ? query.order('wins', { ascending: false }).order('best_time', { ascending: true })
+    : query.order('highest_level', { ascending: false }).order('best_time', { ascending: true });
+  const { data, error } = await query.limit(50);
   if (error) throw error;
   return (data ?? []) as GameScore[];
 }
