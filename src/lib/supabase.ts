@@ -45,6 +45,18 @@ export async function saveGlobalScore(userId: string, username: string, level: n
   if (error) throw error;
 }
 
+export async function getPlayerProgress(userId: string) {
+  if (!supabase) return 1;
+  const { data, error } = await supabase
+    .from('maze_scores')
+    .select('highest_level')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error) throw error;
+  // highest_level stores the last completed level, so resume at the next one.
+  return Math.max(1, (data?.highest_level ?? 0) + 1);
+}
+
 export async function getGlobalScores() {
   if (!supabase) throw new Error('Global leaderboard is not configured yet.');
   const { data, error } = await supabase
