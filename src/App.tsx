@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ArrowRight, HelpCircle, Play, Sparkles, UserRound } from 'lucide-react';
 import { MazeGame } from './game/MazeGame';
 import { Leaderboard } from './components/Leaderboard';
-import { saveGlobalScore, startGuestSession, supabaseConfigured } from './lib/supabase';
+import { getPlayerProgress, saveGlobalScore, startGuestSession, supabaseConfigured } from './lib/supabase';
 
 type Screen = 'home' | 'game';
 const savedName = localStorage.getItem('maze-escape-username') ?? '';
@@ -13,6 +13,7 @@ export default function App() {
   const [username, setUsername] = useState(savedName);
   const [activeName, setActiveName] = useState(savedName);
   const [guestId, setGuestId] = useState<string | null>(null);
+  const [startLevel, setStartLevel] = useState(1);
   const [authBusy, setAuthBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [help, setHelp] = useState(false);
@@ -28,6 +29,8 @@ export default function App() {
     try {
       const id = supabaseConfigured ? await startGuestSession() : null;
       setGuestId(id);
+      const resumeAt = id ? await getPlayerProgress(id) : 1;
+      setStartLevel(resumeAt);
       setActiveName(cleanName);
       localStorage.setItem('maze-escape-username', cleanName);
       setScreen('game');
@@ -109,7 +112,7 @@ export default function App() {
           <div className="section-heading"><div><div className="eyebrow"><span /> PLAYER: {activeName.toUpperCase()}</div><h2>FIND YOUR WAY <em>OUT</em></h2></div><div className="game-heading-actions"><button className="back-button" onClick={() => setScreen('home')}>← MAIN MENU</button></div></div>
           {notice && <p className="app-notice game-notice">{notice}</p>}
           <div className="game-dashboard">
-            <div className="game-main"><MazeGame onLevelComplete={(result) => void onLevelComplete(result)} /></div>
+            <div className="game-main"><MazeGame key={guestId ?? 'guest'} initialLevel={startLevel} onLevelComplete={(result) => void onLevelComplete(result)} /></div>
             <Leaderboard compact />
           </div>
         </section>
