@@ -1,27 +1,87 @@
 import { useState } from 'react';
+import { ArrowRight, HelpCircle, Play, Sparkles, Trophy, UserRound } from 'lucide-react';
 import { MazeGame } from './game/MazeGame';
-import { ArrowRight, HelpCircle, Play, Sparkles } from 'lucide-react';
+import { Leaderboard } from './components/Leaderboard';
+import { saveGlobalScore, startGuestSession, supabaseConfigured } from './lib/supabase';
+
+type Screen = 'home' | 'game' | 'leaderboard';
+const savedName = localStorage.getItem('maze-escape-username') ?? '';
 
 export default function App() {
-  const [playing, setPlaying] = useState(false);
+  const [screen, setScreen] = useState<Screen>('home');
+  const [showNameEntry, setShowNameEntry] = useState(false);
+  const [username, setUsername] = useState(savedName);
+  const [activeName, setActiveName] = useState(savedName);
+  const [guestId, setGuestId] = useState<string | null>(null);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [notice, setNotice] = useState('');
   const [help, setHelp] = useState(false);
+
+  const enterGame = async () => {
+    const cleanName = username.trim().replace(/\s+/g, ' ');
+    if (cleanName.length < 2 || cleanName.length > 18) {
+      setNotice('Choose a name between 2 and 18 characters.');
+      return;
+    }
+    setAuthBusy(true);
+    setNotice('');
+    try {
+      const id = supabaseConfigured ? await startGuestSession() : null;
+      setGuestId(id);
+      setActiveName(cleanName);
+      localStorage.setItem('maze-escape-username', cleanName);
+      setScreen('game');
+      setShowNameEntry(false);
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'Could not start guest session.');
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const onLevelComplete = async (result: { level: number; time: number; moves: number }) => {
+    if (!guestId) {
+      setNotice('Your run is complete. Connect Supabase to publish it to the global leaderboard.');
+      return;
+    }
+    try {
+      await saveGlobalScore(guestId, activeName, result.level, result.time, result.moves);
+      setNotice('Your score has been saved to the global leaderboard!');
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'Score could not be saved.');
+    }
+  };
 
   return (
     <main className="app">
       <header className="site-header">
-        <a className="logo" href="/" onClick={(e) => { e.preventDefault(); setPlaying(false); }}>
+        <a className="logo" href="/" onClick={(event) => { event.preventDefault(); setScreen('home'); setShowNameEntry(false); }}>
           <span className="logo-icon">M</span><span>MAZE<span>ESCAPE</span></span>
         </a>
         <div className="header-right"><span className="online-dot" /> <span>PUZZLE ADVENTURE</span><button className="help-icon" onClick={() => setHelp((v) => !v)} aria-label="How to play"><HelpCircle size={19} /></button></div>
       </header>
 
-      {!playing ? (
+      {screen === 'home' && (
         <section className="landing">
           <div className="landing-copy">
             <div className="eyebrow"><span /> THINK FAST. FIND YOUR WAY.</div>
             <h1>LOST IN<br /><em>THE</em> MAZE<span>.</span></h1>
             <p className="landing-text">One maze. One key. One way out. Find your path through twisting corridors and escape before the maze wins.</p>
-            <button className="btn-primary start-button" onClick={() => setPlaying(true)}><Play size={17} fill="currentColor" /> START YOUR ESCAPE <ArrowRight size={18} /></button>
+            {!showNameEntry ? (
+              <div className="landing-actions">
+                <button className="btn-primary start-button" onClick={() => { setNotice(''); setShowNameEntry(true); }}><Play size={17} fill="currentColor" /> PLAY AS GUEST <ArrowRight size={18} /></button>
+                <button className="leaderboard-link" onClick={() => setScreen('leaderboard')}><Trophy size={16}/> GLOBAL LEADERBOARD</button>
+              </div>
+            ) : (
+              <div className="guest-entry">
+                <label htmlFor="guest-name">CHOOSE YOUR PLAYER NAME</label>
+                <div className="guest-input-wrap"><UserRound size={17}/><input id="guest-name" value={username} maxLength={18} onChange={(event) => setUsername(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void enterGame(); }} placeholder="Your player name" autoFocus /></div>
+                <p>Guest profile · No password required · 2–18 characters</p>
+                <button className="btn-primary start-button" disabled={authBusy} onClick={() => void enterGame()}>{authBusy ? 'ENTERING…' : 'ENTER THE MAZE'} <ArrowRight size={18}/></button>
+                <button className="cancel-entry" onClick={() => setShowNameEntry(false)}>CANCEL</button>
+              </div>
+            )}
+            {notice && <p className="app-notice">{notice}</p>}
             <div className="landing-facts"><div><strong>01</strong><span>FIND THE KEY</span></div><div><strong>02</strong><span>UNLOCK THE EXIT</span></div><div><strong>03</strong><span>ESCAPE!</span></div></div>
           </div>
           <div className="landing-art" aria-hidden="true">
@@ -34,15 +94,20 @@ export default function App() {
             <div className="art-orbit" />
           </div>
         </section>
-      ) : (
+      )}
+
+      {screen === 'game' && (
         <section className="game-section">
-          <div className="section-heading"><div><div className="eyebrow"><span /> THE CHALLENGE BEGINS</div><h2>FIND YOUR WAY <em>OUT</em></h2></div><button className="back-button" onClick={() => setPlaying(false)}>← MAIN MENU</button></div>
-          <MazeGame />
+          <div className="section-heading"><div><div className="eyebrow"><span /> PLAYER: {activeName.toUpperCase()}</div><h2>FIND YOUR WAY <em>OUT</em></h2></div><div className="game-heading-actions"><button className="back-button" onClick={() => setScreen('leaderboard')}><Trophy size={14}/> LEADERBOARD</button><button className="back-button" onClick={() => setScreen('home')}>← MAIN MENU</button></div></div>
+          {notice && <p className="app-notice game-notice">{notice}</p>}
+          <MazeGame onLevelComplete={(result) => void onLevelComplete(result)} />
         </section>
       )}
 
-      {help && <div className="help-popover"><button onClick={() => setHelp(false)}>×</button><strong>HOW TO ESCAPE</strong><p>Use W A S D or the arrow keys to move through the corridors. Find the golden key, then reach the glowing green exit. Walls block your path. Press R to generate a fresh maze.</p></div>}
-      <footer className="site-footer"><span>MAZE ESCAPE</span><span>EVERY TURN COUNTS <b>✦</b></span><span>PUZZLE PROTOTYPE · 0.1</span></footer>
+      {screen === 'leaderboard' && <Leaderboard onBack={() => setScreen('home')} />}
+
+      {help && <div className="help-popover"><button onClick={() => setHelp(false)}>×</button><strong>HOW TO ESCAPE</strong><p>Use W A S D or the arrow keys to move through the corridors. Find the golden key, then reach the glowing green exit. Walls block your path. Hold a direction to keep moving. Press R to generate a fresh maze.</p></div>}
+      <footer className="site-footer"><span>MAZE ESCAPE</span><span>EVERY TURN COUNTS <b>✦</b></span><span>PUZZLE PROTOTYPE · 0.2</span></footer>
     </main>
   );
 }
