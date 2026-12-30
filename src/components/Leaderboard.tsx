@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Crown, RefreshCw, Trophy, Wifi } from 'lucide-react';
-import { getGlobalScores, supabase, supabaseConfigured, type Score } from '../lib/supabase';
+import { getGlobalScores, supabase, supabaseConfigured, type GameScore } from '../lib/supabase';
 
 type Props = { compact?: boolean; gameId?: string; title?: string; mode?: 'maze' | 'sudoku' };
 
 export function Leaderboard({ compact = false, gameId = 'maze-escape', title = 'GAME LEADERBOARD', mode = 'maze' }: Props) {
-  const [scores, setScores] = useState<Score[]>([]);
+  const [scores, setScores] = useState<GameScore[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
