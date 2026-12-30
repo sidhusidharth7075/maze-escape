@@ -161,7 +161,7 @@ export function MazeGame({ onLevelComplete }: MazeGameProps) {
       setPhase('won');
       onLevelComplete?.({ level, time: seconds, moves: moves + 1 });
     }
-  }, [maze]);
+  }, [maze, level, seconds, moves, onLevelComplete]);
 
   useEffect(() => {
     let repeatTimer: number | undefined;
