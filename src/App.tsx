@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, HelpCircle, LockKeyhole, Mail, Play, Sparkles, UserRound } from 'lucide-react';
+import { ArrowRight, Gamepad2, HelpCircle, LockKeyhole, Mail, Play, Sparkles, UserRound } from 'lucide-react';
 import { MazeGame } from './game/MazeGame';
 import { Leaderboard } from './components/Leaderboard';
 import { getPlayerAccountName, getPlayerProgress, registerWithEmail, saveGlobalScore, signInWithEmail, signOutAccount, supabase, supabaseConfigured } from './lib/supabase';
@@ -158,49 +158,74 @@ export default function App() {
         <a className="logo" href="/" onClick={(event) => { event.preventDefault(); setScreen('home'); setShowAuth(false); }}>
           <span className="logo-icon">M</span><span>MAZE<span>ESCAPE</span></span>
         </a>
-        <div className="header-right"><span className="online-dot" /> <span>PUZZLE ADVENTURE</span>{screen === 'game' && <button className="account-signout" onClick={() => void leaveAccount()}>SIGN OUT</button>}<button className="help-icon" onClick={() => setHelp((v) => !v)} aria-label="How to play"><HelpCircle size={19} /></button></div>
+        <div className="header-right"><span className="online-dot" /> <span>PUZZLE ADVENTURE</span>{guestId && <button className="account-signout" onClick={() => void leaveAccount()}>SIGN OUT</button>}<button className="help-icon" onClick={() => setHelp((v) => !v)} aria-label="How to play"><HelpCircle size={19} /></button></div>
       </header>
 
       {screen === 'home' && (
         <section className="home-dashboard">
-          <div className="landing">
-            <div className="landing-copy">
-              <div className="eyebrow"><span /> THINK FAST. FIND YOUR WAY.</div>
-              <h1>LOST IN<br /><em>THE</em> MAZE<span>.</span></h1>
-              <p className="landing-text">One maze. One key. One way out. Find your path through twisting corridors and escape before the maze wins.</p>
-              {!showAuth ? (
-                <div className="landing-actions">
-                  <button className="btn-primary start-button" onClick={() => { setNotice(''); setShowAuth(true); setAuthMode('register'); }}><Play size={17} fill="currentColor" /> CREATE ACCOUNT <ArrowRight size={18} /></button>
-                  <button className="account-login-link" onClick={() => { setNotice(''); setShowAuth(true); setAuthMode('login'); }}>ALREADY HAVE AN ACCOUNT? SIGN IN</button>
-                </div>
-              ) : (
-                <div className="guest-entry account-entry">
-                  <div className="auth-tabs">
-                    <button className={authMode === 'register' ? 'active' : ''} onClick={() => { setAuthMode('register'); setNotice(''); }}>CREATE ACCOUNT</button>
-                    <button className={authMode === 'login' ? 'active' : ''} onClick={() => { setAuthMode('login'); setNotice(''); }}>SIGN IN</button>
+          <div className="home-main">
+            <div className="landing">
+              <div className="landing-copy">
+                <div className="eyebrow"><span /> {guestId ? `WELCOME BACK, ${activeName.toUpperCase()}` : 'YOUR NEXT ADVENTURE STARTS HERE'}</div>
+                <h1>{guestId ? <>READY TO<br /><em>PLAY</em> AGAIN<span>?</span></> : <>LOST IN<br /><em>THE</em> MAZE<span>.</span></>}</h1>
+                <p className="landing-text">{guestId ? 'Your account is ready. Jump back into your maze, or explore the growing collection of games.' : 'One account. A growing world of games. Find your next challenge, track your progress, and compete with the community.'}</p>
+                {!showAuth ? (
+                  <div className="landing-actions">
+                    {guestId ? (
+                      <button className="btn-primary start-button" onClick={() => { setNotice(''); setScreen('game'); }}><Play size={17} fill="currentColor" /> OPEN MAZE ESCAPE <ArrowRight size={18} /></button>
+                    ) : (
+                      <>
+                        <button className="btn-primary start-button" onClick={() => { setNotice(''); setShowAuth(true); setAuthMode('register'); }}><Play size={17} fill="currentColor" /> CREATE ACCOUNT <ArrowRight size={18} /></button>
+                        <button className="account-login-link" onClick={() => { setNotice(''); setShowAuth(true); setAuthMode('login'); }}>ALREADY HAVE AN ACCOUNT? SIGN IN</button>
+                      </>
+                    )}
                   </div>
-                  {authMode === 'register' && <><label htmlFor="account-name">PLAYER NAME</label><div className="guest-input-wrap"><UserRound size={17}/><input id="account-name" value={username} maxLength={18} onChange={(event) => setUsername(event.target.value)} placeholder="Your player name" /></div></>}
-                  <label htmlFor="account-email">EMAIL ADDRESS</label>
-                  <div className="guest-input-wrap"><Mail size={17}/><input id="account-email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" /></div>
-                  <label htmlFor="account-password">PASSWORD</label>
-                  <div className="guest-input-wrap"><LockKeyhole size={17}/><input id="account-password" type="password" autoComplete={authMode === 'register' ? 'new-password' : 'current-password'} value={password} onChange={(event) => setPassword(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void enterAccount(); }} placeholder="At least 8 characters" /></div>
-                  <p>{authMode === 'register' ? 'Your account saves your level and leaderboard progress across visits and devices.' : 'Sign in to continue from your saved maze level.'}</p>
-                  <button className="btn-primary start-button" disabled={authBusy} onClick={() => void enterAccount()}>{authBusy ? 'PLEASE WAIT…' : authMode === 'register' ? 'REGISTER & PLAY' : 'SIGN IN & PLAY'} <ArrowRight size={18}/></button>
-                  <button className="cancel-entry" onClick={() => { setShowAuth(false); setNotice(''); }}>CANCEL</button>
-                </div>
-              )}
-              {notice && <p className="app-notice">{notice}</p>}
-              <div className="landing-facts"><div><strong>01</strong><span>FIND THE KEY</span></div><div><strong>02</strong><span>UNLOCK THE EXIT</span></div><div><strong>03</strong><span>ESCAPE!</span></div></div>
-            </div>
-            <div className="landing-art" aria-hidden="true">
-              <div className="art-grid" />
-              <div className="maze-preview">
-                {['111111111','100010001','101010101','101000101','101110101','100010001','111111111'].map((line, i) => [...line].map((cell, j) => <span key={i + '-' + j} className={cell === '1' ? 'preview-wall' : 'preview-floor'} />))}
-                <span className="preview-player">●</span><span className="preview-key">✦</span><span className="preview-exit">◎</span>
+                ) : (
+                  <div className="guest-entry account-entry">
+                    <div className="auth-tabs">
+                      <button className={authMode === 'register' ? 'active' : ''} onClick={() => { setAuthMode('register'); setNotice(''); }}>CREATE ACCOUNT</button>
+                      <button className={authMode === 'login' ? 'active' : ''} onClick={() => { setAuthMode('login'); setNotice(''); }}>SIGN IN</button>
+                    </div>
+                    {authMode === 'register' && <><label htmlFor="account-name">PLAYER NAME</label><div className="guest-input-wrap"><UserRound size={17}/><input id="account-name" value={username} maxLength={18} onChange={(event) => setUsername(event.target.value)} placeholder="Your player name" /></div></>}
+                    <label htmlFor="account-email">EMAIL ADDRESS</label>
+                    <div className="guest-input-wrap"><Mail size={17}/><input id="account-email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" /></div>
+                    <label htmlFor="account-password">PASSWORD</label>
+                    <div className="guest-input-wrap"><LockKeyhole size={17}/><input id="account-password" type="password" autoComplete={authMode === 'register' ? 'new-password' : 'current-password'} value={password} onChange={(event) => setPassword(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void enterAccount(); }} placeholder="At least 8 characters" /></div>
+                    <p>{authMode === 'register' ? 'One account keeps your game progress together.' : 'Sign in to access your games and saved progress.'}</p>
+                    <button className="btn-primary start-button" disabled={authBusy} onClick={() => void enterAccount()}>{authBusy ? 'PLEASE WAIT…' : authMode === 'register' ? 'REGISTER & PLAY' : 'SIGN IN & PLAY'} <ArrowRight size={18}/></button>
+                    <button className="cancel-entry" onClick={() => { setShowAuth(false); setNotice(''); }}>CANCEL</button>
+                  </div>
+                )}
+                {notice && <p className="app-notice">{notice}</p>}
+                <div className="landing-facts"><div><strong>01</strong><span>DISCOVER</span></div><div><strong>02</strong><span>PLAY</span></div><div><strong>03</strong><span>COMPETE</span></div></div>
               </div>
-              <div className="art-label label-key"><Sparkles size={13} /> GOLDEN KEY</div><div className="art-label label-exit">EXIT PORTAL ↗</div>
-              <div className="art-orbit" />
+              <div className="landing-art" aria-hidden="true">
+                <div className="art-grid" />
+                <div className="maze-preview">
+                  {['111111111','100010001','101010101','101000101','101110101','100010001','111111111'].map((line, i) => [...line].map((cell, j) => <span key={i + '-' + j} className={cell === '1' ? 'preview-wall' : 'preview-floor'} />))}
+                  <span className="preview-player">●</span><span className="preview-key">✦</span><span className="preview-exit">◎</span>
+                </div>
+                <div className="art-label label-key"><Sparkles size={13} /> GOLDEN KEY</div><div className="art-label label-exit">EXIT PORTAL ↗</div>
+                <div className="art-orbit" />
+              </div>
             </div>
+            <section className="game-library">
+              <div className="library-heading"><div><div className="eyebrow"><span /> THE ARCADE</div><h2>CHOOSE YOUR <em>GAME</em></h2></div><span className="library-count">01 GAME AVAILABLE</span></div>
+              <div className="game-card-grid">
+                <article className="game-card game-card-live">
+                  <div className="game-card-art maze-card-art"><div className="mini-maze">✦</div><span className="game-status"><i /> PLAYABLE</span></div>
+                  <div className="game-card-copy"><div className="game-card-kicker">PUZZLE · STRATEGY</div><h3>MAZE ESCAPE</h3><p>Find the golden key, solve the maze, and race to the exit.</p><button className="game-card-play" onClick={() => { setNotice(''); setScreen('game'); }}>PLAY NOW <ArrowRight size={16}/></button></div>
+                </article>
+                <article className="game-card game-card-soon">
+                  <div className="game-card-art arena-card-art"><Gamepad2 size={48}/><span className="game-status">IN DEVELOPMENT</span></div>
+                  <div className="game-card-copy"><div className="game-card-kicker">PARTY · MULTIPLAYER</div><h3>CHAOS ARENA</h3><p>Fast, funny multiplayer challenges are planned for the arcade.</p><span className="game-card-disabled">COMING SOON</span></div>
+                </article>
+                <article className="game-card game-card-soon">
+                  <div className="game-card-art mystery-card-art"><Sparkles size={48}/><span className="game-status">NEW WORLD</span></div>
+                  <div className="game-card-copy"><div className="game-card-kicker">MORE ADVENTURES</div><h3>UP NEXT</h3><p>More games will appear here and use the same player account.</p><span className="game-card-disabled">STAY TUNED</span></div>
+                </article>
+              </div>
+            </section>
           </div>
           <Leaderboard compact />
         </section>
