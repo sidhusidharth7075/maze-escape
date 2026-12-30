@@ -76,6 +76,27 @@ export async function getGlobalScores(gameId = 'maze-escape') {
   return (data ?? []) as GameScore[];
 }
 
+
+export async function saveSudokuScore(userId: string, username: string, seconds: number, mistakes: number) {
+  if (!supabase) throw new Error('Global leaderboard is not configured yet.');
+  const { data: current, error: readError } = await supabase
+    .from('game_scores').select('score, wins, best_time, best_moves')
+    .eq('game_id', 'sudoku').eq('user_id', userId).maybeSingle();
+  if (readError) throw readError;
+  const { error } = await supabase.from('game_scores').upsert({
+    game_id: 'sudoku',
+    user_id: userId,
+    username,
+    score: (current?.score ?? 0) + 1,
+    wins: (current?.wins ?? 0) + 1,
+    highest_level: 1,
+    best_time: current?.best_time ? Math.min(current.best_time, seconds) : seconds,
+    best_moves: current?.best_moves ? Math.min(current.best_moves, mistakes) : mistakes,
+    updated_at: new Date().toISOString(),
+  }, { onConflict: 'game_id,user_id' });
+  if (error) throw error;
+}
+
 export async function registerWithEmail(email: string, password: string, username: string) {
   if (!supabase) throw new Error('Account services are not configured.');
   const { data: { session } } = await supabase.auth.getSession();
