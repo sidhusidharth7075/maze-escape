@@ -31,7 +31,7 @@ function MazeWorld({ maze, playerCell, hasKey }: { maze: Maze; playerCell: Cell;
       if (value === 1) items.push({ row, col });
     }));
     return items;
-  }, [maze]);
+  }, [level, maze, moves, onLevelComplete, seconds]);
   const start = toWorld(maze, maze.start);
   const key = toWorld(maze, maze.key);
   const exit = toWorld(maze, maze.exit);
@@ -115,7 +115,8 @@ function MazeWorld({ maze, playerCell, hasKey }: { maze: Maze; playerCell: Cell;
 }
 
 type Phase = 'playing' | 'won';
-export function MazeGame() {
+type MazeGameProps = { onLevelComplete?: (result: { level: number; time: number; moves: number }) => void };
+export function MazeGame({ onLevelComplete }: MazeGameProps) {
   const [level, setLevel] = useState(1);
   const [seed, setSeed] = useState(0);
   const maze = useMemo(() => createMaze(level + seed), [level, seed]);
@@ -158,6 +159,7 @@ export function MazeGame() {
     if (keyRef.current && cellKey(next) === cellKey(maze.exit)) {
       phaseRef.current = 'won';
       setPhase('won');
+      onLevelComplete?.({ level, time: seconds, moves: moves + 1 });
     }
   }, [maze]);
 
