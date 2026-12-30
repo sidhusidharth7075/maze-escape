@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { ArrowRight, Gamepad2, HelpCircle, LockKeyhole, Mail, Play, Sparkles, UserRound } from 'lucide-react';
 import { MazeGame } from './game/MazeGame';
 import { SudokuGame } from './game/SudokuGame';
-import { Leaderboard } from './components/Leaderboard';
 import { getPlayerAccountName, getPlayerProgress, registerWithEmail, saveGlobalScore, saveSudokuScore, signInWithEmail, signOutAccount, supabase, supabaseConfigured } from './lib/supabase';
 
 type Screen = 'home' | 'game' | 'sudoku';
@@ -215,7 +214,7 @@ export default function App() {
               </div>
             </div>
             <section className="game-library">
-              <div className="library-heading"><div><div className="eyebrow"><span /> THE ARCADE</div><h2>CHOOSE YOUR <em>GAME</em></h2></div><span className="library-count">02 GAMES AVAILABLE</span></div>
+              <div className="library-heading"><div><div className="eyebrow"><span /> THE ARCADE</div><h2>CHOOSE YOUR <em>GAME</em></h2></div><span className="library-count">02 PLAYABLE · 02 COMING SOON</span></div>
               <div className="game-card-grid">
                 <article className="game-card game-card-live">
                   <div className="game-card-art maze-card-art"><div className="mini-maze">✦</div><span className="game-status"><i /> PLAYABLE</span></div>
@@ -236,7 +235,6 @@ export default function App() {
               </div>
             </section>
           </div>
-          <Leaderboard compact gameId="maze-escape" title="MAZE ESCAPE RANKINGS" />
         </section>
       )}
 
