@@ -50,7 +50,7 @@ export function Leaderboard({ compact = false, gameId = 'maze-escape', title = '
             <div className="leaderboard-item" key={score.username + index}>
               <span className={index === 0 ? 'leaderboard-rank rank-gold' : 'leaderboard-rank'}>{index === 0 ? <Crown size={15}/> : String(index + 1).padStart(2, '0')}</span>
               <strong className="leaderboard-player-name">{score.username}</strong>
-              {mode === 'sudoku' ? <><span className="leaderboard-level">{score.wins} WINS</span><span className="leaderboard-time">{Math.floor(score.best_time / 60).toString().padStart(2, '0')}:{(score.best_time % 60).toString().padStart(2, '0')}</span></> : <><span className="leaderboard-level">LV {score.highest_level}</span><span className="leaderboard-time">{Math.floor(score.best_time / 60).toString().padStart(2, '0')}:{(score.best_time % 60).toString().padStart(2, '0')}</span></>}
+              {mode === 'sudoku' ? <><span className="leaderboard-level">LV {score.highest_level}</span><span className="leaderboard-time">{score.wins}W · {Math.floor(score.best_time / 60).toString().padStart(2, '0')}:{(score.best_time % 60).toString().padStart(2, '0')}</span></> : <><span className="leaderboard-level">LV {score.highest_level}</span><span className="leaderboard-time">{Math.floor(score.best_time / 60).toString().padStart(2, '0')}:{(score.best_time % 60).toString().padStart(2, '0')}</span></>}
             </div>
           ))}
         </div>}
