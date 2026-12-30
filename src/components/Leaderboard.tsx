@@ -1,51 +1,61 @@
-import { useEffect, useState } from 'react';
-import { ArrowLeft, Crown, RefreshCw, Trophy } from 'lucide-react';
-import { getGlobalScores, supabaseConfigured, type Score } from '../lib/supabase';
+import { useCallback, useEffect, useState } from 'react';
+import { Crown, RefreshCw, Trophy, Wifi } from 'lucide-react';
+import { getGlobalScores, supabase, supabaseConfigured, type Score } from '../lib/supabase';
 
-type Props = { onBack: () => void };
+type Props = { compact?: boolean };
 
-export function Leaderboard({ onBack }: Props) {
+export function Leaderboard({ compact = false }: Props) {
   const [scores, setScores] = useState<Score[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const load = async () => {
-    setLoading(true);
-    setError('');
+  const load = useCallback(async () => {
     try {
+      setError('');
       setScores(await getGlobalScores());
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load leaderboard.');
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    void load();
+    if (!supabase) return;
+    const channel = supabase
+      .channel(compact ? 'maze-leaderboard-home' : 'maze-leaderboard-page')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'maze_scores' }, () => { void load(); })
+      .subscribe();
+    // A light refresh fallback keeps the list fresh if realtime is temporarily disconnected.
+    const refresh = window.setInterval(() => { void load(); }, 30000);
+    return () => {
+      window.clearInterval(refresh);
+      void supabase.removeChannel(channel);
+    };
+  }, [compact, load]);
 
   return (
-    <section className="leaderboard-page">
-      <div className="leaderboard-heading">
-        <div>
-          <div className="eyebrow"><span /> THE COMMUNITY</div>
-          <h2><Trophy size={28} /> GLOBAL <em>LEADERBOARD</em></h2>
-          <p>Only your best run counts. Can you reach the top?</p>
-        </div>
-        <button className="back-button" onClick={onBack}><ArrowLeft size={14} /> BACK</button>
+    <aside className={compact ? 'leaderboard-panel leaderboard-compact' : 'leaderboard-panel leaderboard-full'}>
+      <div className="leaderboard-panel-heading">
+        <div><div className="eyebrow"><span /> THE COMMUNITY</div><h3><Trophy size={18}/> GLOBAL LEADERBOARD</h3></div>
+        <span className="live-indicator"><i /> LIVE</span>
       </div>
-      {!supabaseConfigured && <div className="cloud-notice"><strong>Cloud setup needed</strong><p>Add your Supabase project URL and publishable/anon key to the Codespaces environment. Follow the setup guide in the repository README to enable the shared global rankings.</p></div>}
-      <div className="leaderboard-table">
-        <div className="leaderboard-row leaderboard-labels"><span>RANK / PLAYER</span><span>LEVEL</span><span>BEST TIME</span><span>MOVES</span></div>
-        {loading ? <div className="leaderboard-empty">Loading rankings…</div> : error ? <div className="leaderboard-empty"><p>{error}</p><button className="back-button" onClick={() => void load()}><RefreshCw size={14}/> TRY AGAIN</button></div> : scores.length === 0 ? <div className="leaderboard-empty">No scores yet. Be the first to escape!</div> : scores.map((score, index) => (
-          <div className="leaderboard-row" key={score.username + index}>
-            <span className="rank-player"><b className={index === 0 ? 'rank-gold' : ''}>{index === 0 ? <Crown size={17}/> : String(index + 1).padStart(2, '0')}</b><strong>{score.username}</strong></span>
-            <strong>{score.highest_level}</strong>
-            <strong>{Math.floor(score.best_time / 60).toString().padStart(2, '0')}:{(score.best_time % 60).toString().padStart(2, '0')}</strong>
-            <strong>{score.best_moves}</strong>
-          </div>
-        ))}
-      </div>
-      <p className="leaderboard-footnote">Ranked by highest level, then fastest recorded completion time. Top 50 players shown.</p>
-    </section>
+      {!supabaseConfigured && <div className="leaderboard-state">Connect Supabase to show global rankings.</div>}
+      {supabaseConfigured && loading ? <div className="leaderboard-state">Loading rankings…</div>
+        : error ? <div className="leaderboard-state"><p>{error}</p><button className="back-button" onClick={() => void load()}><RefreshCw size={13}/> RETRY</button></div>
+        : scores.length === 0 ? <div className="leaderboard-state">No scores yet. Be the first to escape!</div>
+        : <div className="leaderboard-list">
+          {scores.slice(0, compact ? 10 : 50).map((score, index) => (
+            <div className="leaderboard-item" key={score.username + index}>
+              <span className={index === 0 ? 'leaderboard-rank rank-gold' : 'leaderboard-rank'}>{index === 0 ? <Crown size={15}/> : String(index + 1).padStart(2, '0')}</span>
+              <strong className="leaderboard-player-name">{score.username}</strong>
+              <span className="leaderboard-level">LV {score.highest_level}</span>
+              <span className="leaderboard-time">{Math.floor(score.best_time / 60).toString().padStart(2, '0')}:{(score.best_time % 60).toString().padStart(2, '0')}</span>
+            </div>
+          ))}
+        </div>}
+      <div className="leaderboard-panel-foot"><Wifi size={12}/> Updates automatically when scores change</div>
+    </aside>
   );
 }
