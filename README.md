@@ -1,43 +1,57 @@
 # MAZE ESCAPE
 
-A standalone top-down 3D maze puzzle game built for modern browsers.
+A browser-based top-down 3D maze puzzle game built with React, TypeScript, Vite and Three.js.
 
-## Current prototype
-- React + Vite + TypeScript
-- Three.js through React Three Fiber
-- Top-down orthographic camera
-- Procedurally generated perfect mazes (depth-first carving)
-- Cute player character
-- Grid-based movement and deterministic wall collision
-- Key pickup and locked exit
-- Timer, move counter, restart, and next-level progression
-- Keyboard controls and mobile directional pad
-- GitHub Codespaces development configuration
+## Current features
+- Procedurally generated 3D mazes with wall collision
+- Cute player character, golden key and locked exit
+- Continuous WASD / arrow-key movement while holding a key
+- Timer, move counter, restart and level progression
+- Guest player name entry (no password)
+- Global leaderboard integration using Supabase anonymous authentication and PostgreSQL
+- Responsive mobile directional controls
+- GitHub Codespaces cloud development
 
 ## Run in GitHub Codespaces
-1. Open the repository.
-2. Select **Code → Codespaces → Create codespace on main**.
-3. Wait for the Dev Container to install dependencies.
-4. Run `npm run build` to check TypeScript and production output.
-5. Run `npm run dev` and open forwarded port 5173.
+1. Open this repository in GitHub Codespaces.
+2. Wait for npm install to finish (or run it manually).
+3. Run `npm run dev` and open forwarded port 5173.
+4. Run `npm run build` to check the production build.
 
-No local installation is required.
+## Enable the global leaderboard (free Supabase tier)
+The game can be played without Supabase, but a real shared global leaderboard requires a Supabase project.
 
-## Controls
-- W A S D or Arrow Keys: move one corridor cell
-- R: generate a fresh maze
-- Restart button: regenerate the current level
+1. Create a free project at https://supabase.com/dashboard.
+2. In **Authentication → Providers**, enable **Anonymous Sign-Ins**.
+3. Open **SQL Editor**, paste and run the contents of `supabase/schema.sql`.
+4. Open **Project Settings → API** (or the Connect dialog) and copy the Project URL and the publishable/anon key. Never use a `service_role` or secret key in the browser.
+5. In GitHub Codespaces, create `.env.local` in the repository root with:
 
-## Game objective
-Find the floating golden key, then navigate to the glowing exit portal. Walls block movement. Completing a level increases maze size and generates a new layout.
+```env
+VITE_SUPABASE_URL=https://YOUR_PROJECT_ID.supabase.co
+VITE_SUPABASE_ANON_KEY=YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY
+```
+
+6. Restart Vite (`Ctrl+C`, then `npm run dev`) so Vite loads the environment variables.
+7. Redeploy/restart the app with the same two public environment variables set in the hosting service when you deploy.
+
+`.env.local` is ignored by Git and must never be committed. `.env.example` is a safe template.
+
+## Guest identity and score rules
+- A player chooses a display name before entering the maze.
+- Supabase creates an anonymous auth identity; its browser session persists on that device.
+- On level completion, the app submits the player's best reached level and the best time/moves for that level.
+- The public leaderboard shows the top 50, sorted by highest level and then fastest time.
+- Without Supabase configuration, the game remains playable, but scores cannot be shared globally.
+
+## Security note
+This is a prototype leaderboard. Row-level security ensures players can only write rows for their own anonymous auth user ID, but score values are still submitted by the browser and can be manipulated by a determined user. Before a competitive public launch, move score validation to a Supabase Edge Function or trusted server and add rate limits / anti-cheat checks.
 
 ## Roadmap
-1. Core maze prototype
-2. More puzzle mechanics: switches, doors, keys, traps
-3. Level progression, scoring and save data
-4. Sound, animations and visual polish
-5. Optional multiplayer race mode
-6. Free-tier deployment
+- More maze mechanics: switches, doors, traps
+- Profile customization and achievements
+- Verified server-side score submissions
+- Optional multiplayer race mode
 
 ## Cost policy
-Use open-source packages and free-tier services only. Never enable paid billing or upgrade resources.
+Use open-source packages and free-tier services only. Do not enable paid billing or upgrade resources.
