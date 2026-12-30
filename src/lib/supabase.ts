@@ -70,7 +70,7 @@ export async function getGlobalScores(gameId = 'maze-escape') {
     .select('username, highest_level, best_time, best_moves, updated_at, score, wins')
     .eq('game_id', gameId);
   query = gameId === 'sudoku'
-    ? query.order('wins', { ascending: false }).order('best_time', { ascending: true })
+    ? query.order('highest_level', { ascending: false }).order('wins', { ascending: false }).order('best_time', { ascending: true })
     : query.order('highest_level', { ascending: false }).order('best_time', { ascending: true });
   const { data, error } = await query.limit(50);
   if (error) throw error;
@@ -78,10 +78,10 @@ export async function getGlobalScores(gameId = 'maze-escape') {
 }
 
 
-export async function saveSudokuScore(userId: string, username: string, seconds: number, mistakes: number) {
+export async function saveSudokuScore(userId: string, username: string, level: number, seconds: number, mistakes: number) {
   if (!supabase) throw new Error('Global leaderboard is not configured yet.');
   const { data: current, error: readError } = await supabase
-    .from('game_scores').select('score, wins, best_time, best_moves')
+    .from('game_scores').select('score, wins, highest_level, best_time, best_moves')
     .eq('game_id', 'sudoku').eq('user_id', userId).maybeSingle();
   if (readError) throw readError;
   const { error } = await supabase.from('game_scores').upsert({
@@ -90,7 +90,7 @@ export async function saveSudokuScore(userId: string, username: string, seconds:
     username,
     score: (current?.score ?? 0) + 1,
     wins: (current?.wins ?? 0) + 1,
-    highest_level: 1,
+    highest_level: Math.max(current?.highest_level ?? 0, level),
     best_time: current?.best_time ? Math.min(current.best_time, seconds) : seconds,
     best_moves: current?.best_moves ? Math.min(current.best_moves, mistakes) : mistakes,
     updated_at: new Date().toISOString(),
