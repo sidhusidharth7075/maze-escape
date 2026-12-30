@@ -118,3 +118,13 @@
 .sudoku-complete-card{width:min(360px,90%);padding:30px;border:1px solid #c6f36b75;border-radius:10px;background:#202b47;text-align:center;box-shadow:0 25px 70px #0008}
 .sudoku-complete-card>svg{color:var(--lime);margin-bottom:12px}.sudoku-complete-card h2{font-size:27px;margin:12px 0}.sudoku-complete-card p{color:#b9c4d9;font-size:12px;margin:0 0 20px}
 @media(max-width:760px){.sudoku-hud{gap:12px;flex-wrap:wrap;padding:12px}.sudoku-hud>button{margin-left:auto}.sudoku-content{grid-template-columns:1fr;padding:14px;gap:18px}.sudoku-board{width:100%}.sudoku-side{max-width:none}.sudoku-cell{font-size:clamp(12px,4vw,19px)}}
+
+/* Game library is the focus of the arcade home; leaderboards live inside games. */
+.home-dashboard{display:block;width:min(1320px,94%);padding:28px 0 48px}
+.home-main{width:100%;max-width:1240px;margin:0 auto}
+.home-main .landing{width:100%;min-height:500px;padding:28px 0 42px;grid-template-columns:1fr 1fr;gap:4%}
+.home-main .game-library{padding-top:8px}
+.home-main .game-card-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.home-main .game-card-art{height:150px}
+@media(max-width:1050px){.home-dashboard{width:92%}.home-main .landing{min-height:440px}.home-main .game-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.home-dashboard{width:90%;padding-top:12px}.home-main .landing{grid-template-columns:1fr;min-height:0;padding:22px 0 30px;gap:0}.home-main .landing-art{height:230px;order:0}.home-main .landing-copy{order:1}.home-main .game-card-grid{grid-template-columns:1fr}.home-main .game-card-art{height:125px}}
