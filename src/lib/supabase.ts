@@ -68,3 +68,38 @@ export async function getGlobalScores() {
   if (error) throw error;
   return (data ?? []) as Score[];
 }
+
+export async function registerWithEmail(email: string, password: string, username: string) {
+  if (!supabase) throw new Error('Account services are not configured.');
+  const { data: { session } } = await supabase.auth.getSession();
+  // Upgrade an existing anonymous guest in place so their UUID and maze progress survive.
+  if (session?.user.is_anonymous) {
+    const { data, error } = await supabase.auth.updateUser({ email, password, data: { username } });
+    if (error) throw error;
+    return { userId: data.user.id, sessionActive: true, emailConfirmationRequired: false };
+  }
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: { data: { username } },
+  });
+  if (error) throw error;
+  return {
+    userId: data.session?.user.id ?? null,
+    sessionActive: Boolean(data.session),
+    emailConfirmationRequired: !data.session,
+  };
+}
+
+export async function signInWithEmail(email: string, password: string) {
+  if (!supabase) throw new Error('Account services are not configured.');
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) throw error;
+  return data.user.id;
+}
+
+export async function signOutAccount() {
+  if (!supabase) return;
+  const { error } = await supabase.auth.signOut();
+  if (error) throw error;
+}
