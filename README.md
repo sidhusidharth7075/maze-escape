@@ -2,6 +2,12 @@
 
 A browser-based top-down 3D maze puzzle game built with React, TypeScript, Vite and Three.js.
 
+## Product direction — Version 1
+
+MAZE ESCAPE V1 is a **basic, dark-themed gaming website** focused on one polished maze game, guest-only player identity, returning-player recognition on the same browser, and a shared global leaderboard. Social features are deferred.
+
+The approved requirements, acceptance criteria, implementation milestones and manual test checklist are in [docs/PRODUCT_REQUIREMENTS_V1.md](docs/PRODUCT_REQUIREMENTS_V1.md).
+
 ## Current features
 - Procedurally generated 3D mazes with wall collision
 - Cute player character, golden key and locked exit
@@ -15,43 +21,39 @@ A browser-based top-down 3D maze puzzle game built with React, TypeScript, Vite 
 ## Run in GitHub Codespaces
 1. Open this repository in GitHub Codespaces.
 2. Wait for npm install to finish (or run it manually).
-3. Run `npm run dev` and open forwarded port 5173.
-4. Run `npm run build` to check the production build.
+3. Run npm run dev and open forwarded port 5173.
+4. Run npm run build to check the production build.
 
 ## Enable the global leaderboard (free Supabase tier)
-The game can be played without Supabase, but a real shared global leaderboard requires a Supabase project.
-
 1. Create a free project at https://supabase.com/dashboard.
-2. In **Authentication → Providers**, enable **Anonymous Sign-Ins**.
-3. Open **SQL Editor**, paste and run the contents of `supabase/schema.sql`.
-4. Open **Project Settings → API** (or the Connect dialog) and copy the Project URL and the publishable/anon key. Never use a `service_role` or secret key in the browser.
-5. In GitHub Codespaces, create `.env.local` in the repository root with:
+2. In Authentication → Providers, enable Anonymous Sign-Ins.
+3. In SQL Editor, run the contents of supabase/schema.sql.
+4. In Project Settings → API Keys, copy the Project URL and publishable key. Never use a secret key in the browser.
+5. Create .env.local in the repository root:
 
 ```env
 VITE_SUPABASE_URL=https://YOUR_PROJECT_ID.supabase.co
-VITE_SUPABASE_ANON_KEY=YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY
+VITE_SUPABASE_ANON_KEY=YOUR_SUPABASE_PUBLISHABLE_KEY
 ```
 
-6. Restart Vite (`Ctrl+C`, then `npm run dev`) so Vite loads the environment variables.
-7. Redeploy/restart the app with the same two public environment variables set in the hosting service when you deploy.
+6. Restart Vite (Ctrl+C, then npm run dev) so Vite loads the environment variables.
+7. Set the same public environment variables in your hosting service when deploying.
 
-`.env.local` is ignored by Git and must never be committed. `.env.example` is a safe template.
+.env.local must never be committed. Confirm it is ignored by Git.
 
-## Guest identity and score rules
+## Guest identity and privacy
 - A player chooses a display name before entering the maze.
-- Supabase creates an anonymous auth identity; its browser session persists on that device.
-- On level completion, the app submits the player's best reached level and the best time/moves for that level.
-- The public leaderboard shows the top 50, sorted by highest level and then fastest time.
-- Without Supabase configuration, the game remains playable, but scores cannot be shared globally.
+- Supabase anonymous authentication supplies a stable UUID and persistent browser session.
+- The display name is a public label, not the player's identity credential.
+- The session recognizes the player in the same browser while browser data remains available. Clearing site data, private browsing or changing devices can lose an anonymous identity.
+- Never use a Supabase secret/service-role key in frontend code.
+- See the V1 product requirements for the intended returning-player experience and privacy requirements.
 
-## Security note
-This is a prototype leaderboard. Row-level security ensures players can only write rows for their own anonymous auth user ID, but score values are still submitted by the browser and can be manipulated by a determined user. Before a competitive public launch, move score validation to a Supabase Edge Function or trusted server and add rate limits / anti-cheat checks.
-
-## Roadmap
-- More maze mechanics: switches, doors, traps
-- Profile customization and achievements
-- Verified server-side score submissions
-- Optional multiplayer race mode
+## Score rules
+- The public leaderboard shows up to 50 players.
+- Ranking is by highest completed level, then fastest recorded time.
+- Row Level Security restricts score writes to the authenticated owner.
+- Browser-submitted scores are not cheat-proof. Server-side score verification is a future requirement before competitive launch.
 
 ## Cost policy
-Use open-source packages and free-tier services only. Do not enable paid billing or upgrade resources.
+Use open-source packages and free-tier services only. Monitor free-tier quotas and do not enable paid billing or upgrade resources without an explicit decision.
