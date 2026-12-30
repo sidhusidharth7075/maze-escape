@@ -1,3 +1,4 @@
+import { Leaderboard } from './components/Leaderboard';
 import { useEffect, useState } from 'react';
 import { ArrowRight, Gamepad2, HelpCircle, LockKeyhole, Mail, Play, Sparkles, UserRound } from 'lucide-react';
 import { MazeGame } from './game/MazeGame';
