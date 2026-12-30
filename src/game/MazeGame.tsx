@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { Float, Sparkles } from '@react-three/drei';
-import * as THREE from 'three';
 import { cellIsWall, cellKey, createMaze, type Cell, type Maze } from './maze';
 
 const CELL = 1.1;
@@ -163,6 +162,13 @@ export function MazeGame() {
   }, [maze]);
 
   useEffect(() => {
+    let repeatTimer: number | undefined;
+    let heldDirection: string | null = null;
+    const stopMoving = () => {
+      if (repeatTimer !== undefined) window.clearInterval(repeatTimer);
+      repeatTimer = undefined;
+      heldDirection = null;
+    };
     const keyDown = (event: KeyboardEvent) => {
       const key = event.key.toLowerCase();
       const directions: Record<string, string> = {
@@ -173,17 +179,34 @@ export function MazeGame() {
       };
       if (key === 'r') {
         event.preventDefault();
+        stopMoving();
         reset(level);
         return;
       }
       const direction = directions[key];
       if (direction) {
         event.preventDefault();
-        if (!event.repeat) onMove(direction);
+        if (heldDirection !== direction) {
+          stopMoving();
+          heldDirection = direction;
+          onMove(direction);
+          repeatTimer = window.setInterval(() => onMove(direction), 145);
+        }
       }
     };
+    const keyUp = (event: KeyboardEvent) => {
+      const key = event.key.toLowerCase();
+      if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) stopMoving();
+    };
     window.addEventListener('keydown', keyDown);
-    return () => window.removeEventListener('keydown', keyDown);
+    window.addEventListener('keyup', keyUp);
+    window.addEventListener('blur', stopMoving);
+    return () => {
+      stopMoving();
+      window.removeEventListener('keydown', keyDown);
+      window.removeEventListener('keyup', keyUp);
+      window.removeEventListener('blur', stopMoving);
+    };
   }, [level, onMove, reset]);
 
   useEffect(() => {
