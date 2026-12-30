@@ -124,42 +124,67 @@ export function MazeGame() {
   const [hasKey, setHasKey] = useState(false);
   const [phase, setPhase] = useState<Phase>('playing');
   const [seconds, setSeconds] = useState(0);
-  const [best, setBest] = useState<number | null>(null);
   const [moves, setMoves] = useState(0);
-  const position = useRef(maze.start);
-  const input = useRef(new Set<string>());
+  const position = useRef<Cell>(maze.start);
   const keyRef = useRef(false);
   const phaseRef = useRef<Phase>('playing');
 
-  const reset = useCallback((nextLevel = level, newMaze = false) => {
-    if (newMaze) setSeed((v) => v + 1);
+  const reset = useCallback((nextLevel = level) => {
     setLevel(nextLevel);
-    setPlayerCell(maze.start);
-    position.current = maze.start;
+    setSeed((v) => v + 1);
+    const start = { row: 1, col: 1 };
+    position.current = start;
+    setPlayerCell(start);
     setHasKey(false);
     keyRef.current = false;
     setPhase('playing');
     phaseRef.current = 'playing';
     setSeconds(0);
     setMoves(0);
-    input.current.clear();
-  }, [level, maze.start]);
+  }, [level]);
+
+  const onMove = useCallback((direction: string) => {
+    if (phaseRef.current !== 'playing') return;
+    const delta = direction === 'up' ? [-1, 0] : direction === 'down' ? [1, 0] : direction === 'left' ? [0, -1] : [0, 1];
+    const next = { row: position.current.row + delta[0], col: position.current.col + delta[1] };
+    if (cellIsWall(maze, next.row, next.col)) return;
+
+    position.current = next;
+    setPlayerCell(next);
+    setMoves((v) => v + 1);
+    if (!keyRef.current && cellKey(next) === cellKey(maze.key)) {
+      keyRef.current = true;
+      setHasKey(true);
+    }
+    if (keyRef.current && cellKey(next) === cellKey(maze.exit)) {
+      phaseRef.current = 'won';
+      setPhase('won');
+    }
+  }, [maze]);
 
   useEffect(() => {
     const keyDown = (event: KeyboardEvent) => {
       const key = event.key.toLowerCase();
-      if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'r'].includes(key)) event.preventDefault();
-      if (key === 'r') { reset(level, true); return; }
-      input.current.add(key);
+      const directions: Record<string, string> = {
+        w: 'up', arrowup: 'up',
+        s: 'down', arrowdown: 'down',
+        a: 'left', arrowleft: 'left',
+        d: 'right', arrowright: 'right',
+      };
+      if (key === 'r') {
+        event.preventDefault();
+        reset(level);
+        return;
+      }
+      const direction = directions[key];
+      if (direction) {
+        event.preventDefault();
+        if (!event.repeat) onMove(direction);
+      }
     };
-    const keyUp = (event: KeyboardEvent) => input.current.delete(event.key.toLowerCase());
     window.addEventListener('keydown', keyDown);
-    window.addEventListener('keyup', keyUp);
-    return () => {
-      window.removeEventListener('keydown', keyDown);
-      window.removeEventListener('keyup', keyUp);
-    };
-  }, [level, reset]);
+    return () => window.removeEventListener('keydown', keyDown);
+  }, [level, onMove, reset]);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -167,28 +192,6 @@ export function MazeGame() {
     }, 1000);
     return () => window.clearInterval(timer);
   }, []);
-
-  const onMove = useCallback((direction: string) => {
-    if (phase !== 'playing') return;
-    const d = direction === 'up' ? [-1, 0] : direction === 'down' ? [1, 0] : direction === 'left' ? [0, -1] : [0, 1];
-    const next = { row: position.current.row + d[0], col: position.current.col + d[1] };
-    if (!cellIsWall(maze, next.row, next.col)) {
-      position.current = next;
-      setPlayerCell(next);
-      setMoves((v) => v + 1);
-      if (!keyRef.current && cellKey(next) === cellKey(maze.key)) {
-        keyRef.current = true;
-        setHasKey(true);
-      }
-      if (keyRef.current && cellKey(next) === cellKey(maze.exit)) {
-        phaseRef.current = 'won';
-        setPhase('won');
-        setBest((old) => old === null ? seconds : Math.min(old, seconds));
-      }
-    }
-  }, [maze, phase, seconds]);
-
-  const renderDirection = (direction: string) => onMove(direction);
 
   return (
     <div className="maze-shell">
@@ -209,17 +212,17 @@ export function MazeGame() {
               <span className="eyebrow">LEVEL COMPLETE</span>
               <h2>YOU ESCAPED!</h2>
               <p>You found the key in {moves} moves and {seconds} seconds.</p>
-              <button className="btn-primary" onClick={() => reset(level + 1, true)}>NEXT LEVEL <span>↗</span></button>
+              <button className="btn-primary" onClick={() => reset(level + 1)}>NEXT LEVEL <span>↗</span></button>
             </div>
           </div>
         )}
-        <button className="restart-button" onClick={() => reset(level, true)}>↻ RESTART</button>
+        <button className="restart-button" onClick={() => reset(level)}>↻ RESTART</button>
       </div>
       <div className="maze-controls">
         <div className="desktop-controls"><span className="control-key">W A S D</span><span>or</span><span className="control-key">ARROWS</span><span>MOVE</span><span className="control-key">R</span><span>RESTART</span></div>
         <div className="dpad">
-          <button aria-label="Move up" onClick={() => renderDirection('up')}>↑</button>
-          <div><button aria-label="Move left" onClick={() => renderDirection('left')}>←</button><button aria-label="Move down" onClick={() => renderDirection('down')}>↓</button><button aria-label="Move right" onClick={() => renderDirection('right')}>→</button></div>
+          <button aria-label="Move up" onClick={() => onMove('up')}>↑</button>
+          <div><button aria-label="Move left" onClick={() => onMove('left')}>←</button><button aria-label="Move down" onClick={() => onMove('down')}>↓</button><button aria-label="Move right" onClick={() => onMove('right')}>→</button></div>
         </div>
         <div className="objective-note">{hasKey ? 'The exit is unlocked. Find the green portal!' : 'Find the golden key to unlock the exit.'}</div>
       </div>
