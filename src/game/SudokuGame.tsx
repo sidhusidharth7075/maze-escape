@@ -21,7 +21,7 @@ const makePuzzle = (level: number): Board => {
   return Array.from({ length: 9 }, (_, r) => cells.slice(r * 9, r * 9 + 9));
 };
 
-export function SudokuGame({ level = 1, onComplete }: { level?: number; onComplete?: (result: { level: number; seconds: number; mistakes: number }) => void }) {
+export function SudokuGame({ level = 1, onComplete, onNext }: { level?: number; onComplete?: (result: { level: number; seconds: number; mistakes: number }) => void; onNext?: () => void }) {
   const puzzle = useMemo(() => makePuzzle(level), [level]);
   const fixed = useMemo(() => puzzle.map(row => row.map(value => value !== 0)), [puzzle]);
   const [board, setBoard] = useState<Board>(puzzle);
@@ -105,7 +105,7 @@ export function SudokuGame({ level = 1, onComplete }: { level?: number; onComple
           <p className="sudoku-mistake-note">{showHints ? 'Hint used. Keep going!' : 'Select an empty square, then choose a number.'}</p>
         </div>
       </div>
-      {complete && <div className="sudoku-complete"><div className="sudoku-complete-card"><CheckCircle2 size={34}/><span className="eyebrow">LEVEL {level} COMPLETE</span><h2>BRILLIANT WORK!</h2><p>Solved in {fmt(Math.floor(seconds / 60))}:{fmt(seconds % 60)} with {mistakes} mistakes.</p><button className="btn-primary" onClick={() => { setComplete(false); onComplete?.({ level, seconds, mistakes }); }}>NEXT LEVEL ↗</button></div></div>}
+      {complete && <div className="sudoku-complete"><div className="sudoku-complete-card"><CheckCircle2 size={34}/><span className="eyebrow">LEVEL {level} COMPLETE</span><h2>BRILLIANT WORK!</h2><p>Solved in {fmt(Math.floor(seconds / 60))}:{fmt(seconds % 60)} with {mistakes} mistakes.</p><button className="btn-primary" onClick={() => { onNext?.(); }}>NEXT LEVEL ↗</button></div></div>}
     </div>
   );
 }
