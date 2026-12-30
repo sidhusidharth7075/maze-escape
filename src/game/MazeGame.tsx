@@ -259,7 +259,7 @@ export function MazeGame({ initialLevel = 1, onLevelComplete }: MazeGameProps) {
         <div><span className="hud-label">MOVES</span><strong>{moves}</strong></div>
         <div className={hasKey ? 'key-state found' : 'key-state'}>{hasKey ? 'KEY FOUND' : 'KEY MISSING'}</div>
       </div>
-      <div className="maze-board" onPointerDown={(event) => { if (event.button !== 0) return; dragging.current = true; event.currentTarget.setPointerCapture(event.pointerId); moveTowardPointer(event); }} onPointerMove={moveTowardPointer} onPointerUp={() => { dragging.current = false; }} onPointerCancel={() => { dragging.current = false; }} style={{ cursor: dragging.current ? 'grabbing' : 'grab' }}>
+      <div className="maze-board" onPointerDown={(event) => { if (event.button !== 0 || (event.target as HTMLElement).closest('button')) return; dragging.current = true; event.currentTarget.setPointerCapture(event.pointerId); moveTowardPointer(event); }} onPointerMove={moveTowardPointer} onPointerUp={() => { dragging.current = false; }} onPointerCancel={() => { dragging.current = false; }} style={{ cursor: dragging.current ? 'grabbing' : 'grab' }}>
         <Canvas orthographic camera={{ position: [0, 20, 0], zoom: 42, near: 0.1, far: 100 }} dpr={[1, 1.5]} shadows>
           <color attach="background" args={['#19233d']} />
           <MazeWorld maze={maze} playerCell={playerCell} hasKey={hasKey} />
