@@ -1,16 +1,20 @@
 import { useState } from 'react';
-import { ArrowRight, HelpCircle, Play, Sparkles, UserRound } from 'lucide-react';
+import { ArrowRight, HelpCircle, LockKeyhole, Mail, Play, Sparkles, UserRound } from 'lucide-react';
 import { MazeGame } from './game/MazeGame';
 import { Leaderboard } from './components/Leaderboard';
-import { getPlayerProgress, saveGlobalScore, startGuestSession, supabaseConfigured } from './lib/supabase';
+import { getPlayerProgress, registerWithEmail, saveGlobalScore, signInWithEmail, signOutAccount, supabaseConfigured } from './lib/supabase';
 
 type Screen = 'home' | 'game';
+type AuthMode = 'register' | 'login';
 const savedName = localStorage.getItem('maze-escape-username') ?? '';
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>('home');
-  const [showNameEntry, setShowNameEntry] = useState(false);
+  const [showAuth, setShowAuth] = useState(false);
+  const [authMode, setAuthMode] = useState<AuthMode>('register');
   const [username, setUsername] = useState(savedName);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [activeName, setActiveName] = useState(savedName);
   const [guestId, setGuestId] = useState<string | null>(null);
   const [startLevel, setStartLevel] = useState(1);
@@ -18,25 +22,52 @@ export default function App() {
   const [notice, setNotice] = useState('');
   const [help, setHelp] = useState(false);
 
-  const enterGame = async () => {
-    const cleanName = username.trim().replace(/\s+/g, ' ');
-    if (cleanName.length < 2 || cleanName.length > 18) {
-      setNotice('Choose a name between 2 and 18 characters.');
+  const enterAccount = async () => {
+    const cleanName = username.trim().replace(/\\s+/g, ' ');
+    if (!supabaseConfigured) {
+      setNotice('Account services are unavailable. Check your Supabase environment settings.');
+      return;
+    }
+    if (authMode === 'register' && (cleanName.length < 2 || cleanName.length > 18)) {
+      setNotice('Choose a player name between 2 and 18 characters.');
+      return;
+    }
+    if (!email.trim() || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim())) {
+      setNotice('Enter a valid email address.');
+      return;
+    }
+    if (password.length < 8) {
+      setNotice('Your password must be at least 8 characters.');
       return;
     }
     setAuthBusy(true);
     setNotice('');
     try {
-      const id = supabaseConfigured ? await startGuestSession() : null;
+      let id: string | null;
+      let playerName = cleanName;
+      if (authMode === 'register') {
+        const result = await registerWithEmail(email.trim(), password, cleanName);
+        if (result.emailConfirmationRequired || !result.userId) {
+          setNotice('Account created. Check your email and confirm your address, then switch to Sign in.');
+          setAuthMode('login');
+          setPassword('');
+          return;
+        }
+        id = result.userId;
+      } else {
+        id = await signInWithEmail(email.trim(), password);
+        playerName = localStorage.getItem('maze-escape-username') || email.trim().split('@')[0].slice(0, 18);
+      }
       setGuestId(id);
-      const resumeAt = id ? await getPlayerProgress(id) : 1;
+      const resumeAt = await getPlayerProgress(id);
       setStartLevel(resumeAt);
-      setActiveName(cleanName);
-      localStorage.setItem('maze-escape-username', cleanName);
+      setActiveName(playerName);
+      localStorage.setItem('maze-escape-username', playerName);
       setScreen('game');
-      setShowNameEntry(false);
+      setShowAuth(false);
+      setPassword('');
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Could not start guest session.');
+      setNotice(err instanceof Error ? err.message : 'Could not authenticate. Please try again.');
     } finally {
       setAuthBusy(false);
     }
@@ -44,7 +75,7 @@ export default function App() {
 
   const onLevelComplete = async (result: { level: number; time: number; moves: number }) => {
     if (!guestId) {
-      setNotice('Your run is complete. Connect Supabase to publish it to the global leaderboard.');
+      setNotice('Your run is complete, but your account is not connected. Sign in again to save progress.');
       return;
     }
     try {
@@ -52,58 +83,75 @@ export default function App() {
       setNotice('Your score has been saved to the global leaderboard!');
     } catch (err) {
       console.error('MAZE ESCAPE score submission failed:', err);
-      const message = err instanceof Error
-        ? err.message
-        : typeof err === 'object' && err !== null && 'message' in err && typeof err.message === 'string'
-          ? err.message
-          : 'Unknown database error. Check the browser console and Supabase policies.';
+      const message = err instanceof Error ? err.message : 'Unknown database error. Check the browser console and Supabase policies.';
       setNotice(`Score could not be saved: ${message}`);
+    }
+  };
+
+  const leaveAccount = async () => {
+    try {
+      await signOutAccount();
+      setGuestId(null);
+      setScreen('home');
+      setShowAuth(true);
+      setAuthMode('login');
+      setNotice('You have signed out. Sign in with your email to continue your saved progress.');
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'Could not sign out.');
     }
   };
 
   return (
     <main className="app">
       <header className="site-header">
-        <a className="logo" href="/" onClick={(event) => { event.preventDefault(); setScreen('home'); setShowNameEntry(false); }}>
+        <a className="logo" href="/" onClick={(event) => { event.preventDefault(); setScreen('home'); setShowAuth(false); }}>
           <span className="logo-icon">M</span><span>MAZE<span>ESCAPE</span></span>
         </a>
-        <div className="header-right"><span className="online-dot" /> <span>PUZZLE ADVENTURE</span><button className="help-icon" onClick={() => setHelp((v) => !v)} aria-label="How to play"><HelpCircle size={19} /></button></div>
+        <div className="header-right"><span className="online-dot" /> <span>PUZZLE ADVENTURE</span>{screen === 'game' && <button className="account-signout" onClick={() => void leaveAccount()}>SIGN OUT</button>}<button className="help-icon" onClick={() => setHelp((v) => !v)} aria-label="How to play"><HelpCircle size={19} /></button></div>
       </header>
 
       {screen === 'home' && (
         <section className="home-dashboard">
-        <div className="landing">
-          <div className="landing-copy">
-            <div className="eyebrow"><span /> THINK FAST. FIND YOUR WAY.</div>
-            <h1>LOST IN<br /><em>THE</em> MAZE<span>.</span></h1>
-            <p className="landing-text">One maze. One key. One way out. Find your path through twisting corridors and escape before the maze wins.</p>
-            {!showNameEntry ? (
-              <div className="landing-actions">
-                <button className="btn-primary start-button" onClick={() => { setNotice(''); setShowNameEntry(true); }}><Play size={17} fill="currentColor" /> PLAY AS GUEST <ArrowRight size={18} /></button>
-               </div>
-            ) : (
-              <div className="guest-entry">
-                <label htmlFor="guest-name">CHOOSE YOUR PLAYER NAME</label>
-                <div className="guest-input-wrap"><UserRound size={17}/><input id="guest-name" value={username} maxLength={18} onChange={(event) => setUsername(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void enterGame(); }} placeholder="Your player name" autoFocus /></div>
-                <p>Guest profile · No password required · 2–18 characters</p>
-                <button className="btn-primary start-button" disabled={authBusy} onClick={() => void enterGame()}>{authBusy ? 'ENTERING…' : 'ENTER THE MAZE'} <ArrowRight size={18}/></button>
-                <button className="cancel-entry" onClick={() => setShowNameEntry(false)}>CANCEL</button>
-              </div>
-            )}
-            {notice && <p className="app-notice">{notice}</p>}
-            <div className="landing-facts"><div><strong>01</strong><span>FIND THE KEY</span></div><div><strong>02</strong><span>UNLOCK THE EXIT</span></div><div><strong>03</strong><span>ESCAPE!</span></div></div>
-          </div>
-          <div className="landing-art" aria-hidden="true">
-            <div className="art-grid" />
-            <div className="maze-preview">
-              {['111111111','100010001','101010101','101000101','101110101','100010001','111111111'].map((line, i) => [...line].map((cell, j) => <span key={i + '-' + j} className={cell === '1' ? 'preview-wall' : 'preview-floor'} />))}
-              <span className="preview-player">●</span><span className="preview-key">✦</span><span className="preview-exit">◎</span>
+          <div className="landing">
+            <div className="landing-copy">
+              <div className="eyebrow"><span /> THINK FAST. FIND YOUR WAY.</div>
+              <h1>LOST IN<br /><em>THE</em> MAZE<span>.</span></h1>
+              <p className="landing-text">One maze. One key. One way out. Find your path through twisting corridors and escape before the maze wins.</p>
+              {!showAuth ? (
+                <div className="landing-actions">
+                  <button className="btn-primary start-button" onClick={() => { setNotice(''); setShowAuth(true); setAuthMode('register'); }}><Play size={17} fill="currentColor" /> CREATE ACCOUNT <ArrowRight size={18} /></button>
+                  <button className="account-login-link" onClick={() => { setNotice(''); setShowAuth(true); setAuthMode('login'); }}>ALREADY HAVE AN ACCOUNT? SIGN IN</button>
+                </div>
+              ) : (
+                <div className="guest-entry account-entry">
+                  <div className="auth-tabs">
+                    <button className={authMode === 'register' ? 'active' : ''} onClick={() => { setAuthMode('register'); setNotice(''); }}>CREATE ACCOUNT</button>
+                    <button className={authMode === 'login' ? 'active' : ''} onClick={() => { setAuthMode('login'); setNotice(''); }}>SIGN IN</button>
+                  </div>
+                  {authMode === 'register' && <><label htmlFor="account-name">PLAYER NAME</label><div className="guest-input-wrap"><UserRound size={17}/><input id="account-name" value={username} maxLength={18} onChange={(event) => setUsername(event.target.value)} placeholder="Your player name" /></div></>}
+                  <label htmlFor="account-email">EMAIL ADDRESS</label>
+                  <div className="guest-input-wrap"><Mail size={17}/><input id="account-email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" /></div>
+                  <label htmlFor="account-password">PASSWORD</label>
+                  <div className="guest-input-wrap"><LockKeyhole size={17}/><input id="account-password" type="password" autoComplete={authMode === 'register' ? 'new-password' : 'current-password'} value={password} onChange={(event) => setPassword(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void enterAccount(); }} placeholder="At least 8 characters" /></div>
+                  <p>{authMode === 'register' ? 'Your account saves your level and leaderboard progress across visits and devices.' : 'Sign in to continue from your saved maze level.'}</p>
+                  <button className="btn-primary start-button" disabled={authBusy} onClick={() => void enterAccount()}>{authBusy ? 'PLEASE WAIT…' : authMode === 'register' ? 'REGISTER & PLAY' : 'SIGN IN & PLAY'} <ArrowRight size={18}/></button>
+                  <button className="cancel-entry" onClick={() => { setShowAuth(false); setNotice(''); }}>CANCEL</button>
+                </div>
+              )}
+              {notice && <p className="app-notice">{notice}</p>}
+              <div className="landing-facts"><div><strong>01</strong><span>FIND THE KEY</span></div><div><strong>02</strong><span>UNLOCK THE EXIT</span></div><div><strong>03</strong><span>ESCAPE!</span></div></div>
             </div>
-            <div className="art-label label-key"><Sparkles size={13} /> GOLDEN KEY</div><div className="art-label label-exit">EXIT PORTAL ↗</div>
-            <div className="art-orbit" />
+            <div className="landing-art" aria-hidden="true">
+              <div className="art-grid" />
+              <div className="maze-preview">
+                {['111111111','100010001','101010101','101000101','101110101','100010001','111111111'].map((line, i) => [...line].map((cell, j) => <span key={i + '-' + j} className={cell === '1' ? 'preview-wall' : 'preview-floor'} />))}
+                <span className="preview-player">●</span><span className="preview-key">✦</span><span className="preview-exit">◎</span>
+              </div>
+              <div className="art-label label-key"><Sparkles size={13} /> GOLDEN KEY</div><div className="art-label label-exit">EXIT PORTAL ↗</div>
+              <div className="art-orbit" />
+            </div>
           </div>
-        </div>
-        <Leaderboard compact />
+          <Leaderboard compact />
         </section>
       )}
 
@@ -112,12 +160,11 @@ export default function App() {
           <div className="section-heading"><div><div className="eyebrow"><span /> PLAYER: {activeName.toUpperCase()}</div><h2>FIND YOUR WAY <em>OUT</em></h2></div><div className="game-heading-actions"><button className="back-button" onClick={() => setScreen('home')}>← MAIN MENU</button></div></div>
           {notice && <p className="app-notice game-notice">{notice}</p>}
           <div className="game-dashboard">
-            <div className="game-main"><MazeGame key={guestId ?? 'guest'} initialLevel={startLevel} onLevelComplete={(result) => void onLevelComplete(result)} /></div>
+            <div className="game-main"><MazeGame key={guestId ?? 'account'} initialLevel={startLevel} onLevelComplete={(result) => void onLevelComplete(result)} /></div>
             <Leaderboard compact />
           </div>
         </section>
       )}
-
 
       {help && <div className="help-popover"><button onClick={() => setHelp(false)}>×</button><strong>HOW TO ESCAPE</strong><p>Use W A S D or the arrow keys to move through the corridors. Find the golden key, then reach the glowing green exit. Walls block your path. Hold a direction to keep moving. Press R to generate a fresh maze.</p></div>}
       <footer className="site-footer"><span>MAZE ESCAPE</span><span>EVERY TURN COUNTS <b>✦</b></span><span>PUZZLE PROTOTYPE · 0.2</span></footer>
