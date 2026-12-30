@@ -31,7 +31,7 @@ function MazeWorld({ maze, playerCell, hasKey }: { maze: Maze; playerCell: Cell;
       if (value === 1) items.push({ row, col });
     }));
     return items;
-  }, [level, maze, moves, onLevelComplete, seconds]);
+  }, [maze]);
   const start = toWorld(maze, maze.start);
   const key = toWorld(maze, maze.key);
   const exit = toWorld(maze, maze.exit);
