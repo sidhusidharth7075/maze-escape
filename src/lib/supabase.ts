@@ -25,6 +25,7 @@ export async function startGuestSession() {
   if (session) return session.user.id;
   const { data, error } = await supabase.auth.signInAnonymously();
   if (error) throw error;
+  if (!data.user) throw new Error('Supabase did not return a user for the guest session.');
   return data.user.id;
 }
 
