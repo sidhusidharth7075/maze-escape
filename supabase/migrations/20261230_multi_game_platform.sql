@@ -35,6 +35,7 @@ create table if not exists public.game_scores (
   primary key (game_id, user_id)
 );
 
+alter table public.games enable row level security;
 alter table public.game_scores enable row level security;
 grant usage on schema public to anon, authenticated;
 grant select on public.games to anon, authenticated;
