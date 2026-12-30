@@ -48,7 +48,7 @@ export default function App() {
         setStartLevel(resumeAt);
         setActiveName(playerName);
         localStorage.setItem('maze-escape-username', playerName);
-        setScreen('game');
+        setScreen('home');
       } catch (err) {
         console.error('Could not restore MAZE ESCAPE session:', err);
         if (active) setNotice('We could not restore your saved session. Please sign in again.');
@@ -102,7 +102,7 @@ export default function App() {
       setStartLevel(resumeAt);
       setActiveName(playerName);
       localStorage.setItem('maze-escape-username', playerName);
-      setScreen('game');
+      setScreen('home');
       setShowAuth(false);
       setPassword('');
     } catch (err) {
@@ -227,7 +227,7 @@ export default function App() {
               </div>
             </section>
           </div>
-          <Leaderboard compact />
+          <Leaderboard compact gameId="maze-escape" />
         </section>
       )}
 
@@ -237,7 +237,7 @@ export default function App() {
           {notice && <p className="app-notice game-notice">{notice}</p>}
           <div className="game-dashboard">
             <div className="game-main"><MazeGame key={guestId ?? 'account'} initialLevel={startLevel} onLevelComplete={(result) => void onLevelComplete(result)} /></div>
-            <Leaderboard compact />
+            <Leaderboard compact gameId="maze-escape" />
           </div>
         </section>
       )}
