@@ -101,13 +101,11 @@ export async function saveSudokuScore(userId: string, username: string, level: n
 
 export async function registerWithEmail(email: string, password: string, username: string) {
   if (!supabase) throw new Error('Account services are not configured.');
-  const { data: { session } } = await supabase.auth.getSession();
-  // Upgrade an existing anonymous guest in place so their UUID and maze progress survive.
-  if (session?.user.is_anonymous) {
-    const { data, error } = await supabase.auth.updateUser({ email, password, data: { username } });
-    if (error) throw error;
-    return { userId: data.user.id, sessionActive: true, emailConfirmationRequired: false };
-  }
+  // Registration always creates an email/password account; never upgrades an anonymous session.
+  // Clear any leftover guest session first so it cannot be mistaken for the new account.
+  const { error: signOutError } = await supabase.auth.signOut({ scope: 'local' });
+  if (signOutError) throw signOutError;
+
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
