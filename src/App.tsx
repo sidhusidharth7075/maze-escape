@@ -4,7 +4,7 @@ import { ArrowRight, Gamepad2, HelpCircle, LockKeyhole, Mail, Play, Sparkles, Us
 import { MazeGame } from './game/MazeGame';
 import { SudokuGame } from './game/SudokuGame';
 import { MultiplayerChess } from './game/MultiplayerChess';
-import { getPlayerAccountName, getPlayerProfileName, getPlayerProgress, registerWithEmail, saveGlobalScore, saveSudokuScore, signInWithEmail, signOutAccount, supabase, supabaseConfigured } from './lib/supabase';
+import { getPlayerProfileName, getPlayerProgress, registerWithEmail, saveGlobalScore, saveSudokuScore, signInWithEmail, signOutAccount, supabase, supabaseConfigured } from './lib/supabase';
 
 type Screen = 'home' | 'game' | 'sudoku' | 'multiplayer';
 type AuthMode = 'register' | 'login';
