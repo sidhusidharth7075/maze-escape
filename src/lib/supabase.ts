@@ -119,14 +119,6 @@ export async function registerWithEmail(email: string, password: string, usernam
   };
 }
 
-export async function verifySignupOtp(email: string, token: string) {
-  if (!supabase) throw new Error('Account services are not configured.');
-  const { data, error } = await supabase.auth.verifyOtp({ email, token, type: 'email' });
-  if (error) throw error;
-  if (!data.user || !data.session) throw new Error('Email verification did not create a session. Please try again.');
-  return data.user.id;
-}
-
 export async function signInWithEmail(email: string, password: string) {
   if (!supabase) throw new Error('Account services are not configured.');
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
