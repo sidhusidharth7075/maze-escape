@@ -333,3 +333,30 @@
 .chess-side-panel .chess-rank-player strong{font-size:9px}
 .chess-side-panel .chess-rank-record,.chess-side-panel .chess-rank-rating{font-size:9px}
 @media(max-width:720px){.chess-leaderboard{padding:13px}.chess-rank-head,.chess-rank-row{grid-template-columns:minmax(0,1fr) 65px 55px;gap:5px}.chess-side-panel .chess-leaderboard{margin:12px}}
+
+/* Three-column arcade leaderboard layout */
+.arcade-ranking-grid{
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:16px;
+ align-items:stretch;
+}
+.arcade-ranking-grid>.chess-leaderboard{
+ width:100%;
+ min-width:0;
+ min-height:190px;
+ margin:0;
+ align-self:stretch;
+}
+.arcade-ranking-grid>.leaderboard-compact{
+ width:100%;
+ min-width:0;
+}
+@media(max-width:1050px){
+ .arcade-ranking-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .arcade-ranking-grid>.chess-leaderboard{grid-column:1/-1}
+}
+@media(max-width:760px){
+ .arcade-ranking-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+ .arcade-ranking-grid>.chess-leaderboard{grid-column:auto}
+}
