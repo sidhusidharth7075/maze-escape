@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { ArrowRight, Gamepad2, HelpCircle, LockKeyhole, Mail, Play, Sparkles, UserRound } from 'lucide-react';
 import { MazeGame } from './game/MazeGame';
 import { SudokuGame } from './game/SudokuGame';
-import { getPlayerAccountName, getPlayerProgress, registerWithEmail, saveGlobalScore, saveSudokuScore, signInWithEmail, signOutAccount, supabase, supabaseConfigured } from './lib/supabase';
+import { getPlayerAccountName, getPlayerProfileName, getPlayerProgress, registerWithEmail, saveGlobalScore, saveSudokuScore, signInWithEmail, signOutAccount, supabase, supabaseConfigured } from './lib/supabase';
 
 type Screen = 'home' | 'game' | 'sudoku';
 type AuthMode = 'register' | 'login';
@@ -48,7 +48,7 @@ export default function App() {
         const [resumeAt, sudokuResumeAt, playerName] = await Promise.all([
           getPlayerProgress(id),
           getPlayerProgress(id, 'sudoku'),
-          getPlayerAccountName(id, fallbackName),
+          getPlayerProfileName(id, fallbackName),
         ]);
         if (!active) return;
 
@@ -105,7 +105,7 @@ export default function App() {
       } else {
         const account = await signInWithEmail(email.trim(), password);
         id = account.userId;
-        playerName = await getPlayerAccountName(
+        playerName = await getPlayerProfileName(
           id,
           account.username || email.trim().split('@')[0].slice(0, 18),
         );
