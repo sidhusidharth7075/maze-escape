@@ -235,7 +235,7 @@ export default function App() {
               </div>
             </section>
             <section className="game-library">
-              <div className="library-heading"><div><div className="eyebrow"><span /> THE ARCADE</div><h2>CHOOSE YOUR <em>GAME</em></h2></div><span className="library-count">02 PLAYABLE · MORE COMING SOON</span></div>
+              <div className="library-heading"><div><div className="eyebrow"><span /> THE ARCADE</div><h2>CHOOSE YOUR <em>GAME</em></h2></div><span className="library-count">03 PLAYABLE · MORE COMING SOON</span></div>
               <div className="game-card-grid">
                 <article className="game-card game-card-live">
                   <div className="game-card-art maze-card-art"><div className="mini-maze">✦</div><span className="game-status"><i /> PLAYABLE</span></div>
