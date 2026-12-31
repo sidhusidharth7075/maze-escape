@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { ArrowRight, Gamepad2, HelpCircle, LockKeyhole, Mail, Play, Sparkles, UserRound } from 'lucide-react';
 import { MazeGame } from './game/MazeGame';
 import { SudokuGame } from './game/SudokuGame';
-import { getPlayerAccountName, getPlayerProgress, registerWithEmail, verifySignupOtp, saveGlobalScore, saveSudokuScore, signInWithEmail, signOutAccount, supabase, supabaseConfigured } from './lib/supabase';
+import { getPlayerAccountName, getPlayerProgress, registerWithEmail, saveGlobalScore, saveSudokuScore, signInWithEmail, signOutAccount, supabase, supabaseConfigured } from './lib/supabase';
 
 type Screen = 'home' | 'game' | 'sudoku';
 type AuthMode = 'register' | 'login';
