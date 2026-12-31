@@ -212,3 +212,50 @@
 @media(max-width:900px){.chess-match-layout{grid-template-columns:minmax(0,1fr) 270px;gap:15px}.chess-room-card{padding:14px}.chess-panel-section{padding:14px}}
 @media(max-width:720px){.chess-page{width:94%;margin:20px auto 38px}.chess-page-heading{align-items:flex-start;flex-direction:row}.chess-page-heading h2{font-size:30px}.chess-leave{padding:10px 9px;font-size:8px}.chess-match-layout{grid-template-columns:minmax(0,1fr);gap:15px}.chess-match-main{max-width:600px}.chess-board{border-width:4px}.chess-square .piece-white,.chess-square .piece-black{font-size:clamp(27px,9vw,54px)}.chess-side-panel{position:static;max-width:600px;width:100%;margin:0 auto}.chess-move-list{max-height:190px}.chess-player-card{min-height:54px}.chess-player-avatar{width:32px;height:32px;flex-basis:32px}}
 @media(max-width:380px){.chess-page-heading h2{font-size:25px}.chess-leave{padding:8px 7px}.chess-room-card strong{font-size:22px}.chess-copy-button{padding:9px 8px}}
+
+/* Final chessboard geometry and visual refinement */
+.chess-match-layout{grid-template-columns:minmax(0, min( min(100%, 640px), 1fr)) minmax(260px,320px);gap:22px;align-items:start}
+.chess-match-main{width:100%;max-width:640px;min-width:0}
+.chess-board{
+ display:grid!important;
+ grid-template-columns:repeat(8,minmax(0,1fr))!important;
+ grid-template-rows:repeat(8,minmax(0,1fr))!important;
+ width:min(100%,640px)!important;
+ height:auto!important;
+ aspect-ratio:1/1!important;
+ padding:0!important;
+ gap:0!important;
+ overflow:hidden;
+}
+.chess-board>.chess-square{
+ display:flex!important;
+ width:100%!important;
+ height:100%!important;
+ min-width:0!important;
+ min-height:0!important;
+ aspect-ratio:1/1!important;
+ align-items:center;
+ justify-content:center;
+ margin:0!important;
+ border:0!important;
+ border-radius:0!important;
+ box-sizing:border-box!important;
+}
+.chess-square.light{background:#eee9dc}
+.chess-square.dark{background:#789477}
+.chess-square .piece-white,.chess-square .piece-black{font-size:clamp(25px,4.7vw,54px);line-height:1;pointer-events:none}
+.chess-square small{font-size:clamp(7px,.8vw,10px);line-height:1;pointer-events:none}
+.chess-square.selected{box-shadow:inset 0 0 0 3px #c6f36b}
+.chess-square.target:after{width:23%;height:23%}
+.chess-player-card{min-height:58px}
+.chess-side-panel{width:100%;min-width:0}
+@media(max-width:900px){
+ .chess-match-layout{grid-template-columns:minmax(0,1fr) 270px}
+ .chess-board{width:min(100%,600px)!important}
+}
+@media(max-width:720px){
+ .chess-match-layout{grid-template-columns:minmax(0,1fr)}
+ .chess-match-main{max-width:600px}
+ .chess-board{width:100%!important;max-width:600px!important}
+ .chess-square .piece-white,.chess-square .piece-black{font-size:clamp(24px,8vw,48px)}
+}
