@@ -126,7 +126,12 @@ export async function signInWithEmail(email: string, password: string) {
   if (!supabase) throw new Error('Account services are not configured.');
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) throw error;
-  return data.user.id;
+  return {
+    userId: data.user.id,
+    username: typeof data.user.user_metadata?.username === 'string'
+      ? data.user.user_metadata.username
+      : null,
+  };
 }
 
 export async function signOutAccount() {
