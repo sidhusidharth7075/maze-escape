@@ -9,7 +9,7 @@ const files='abcdefgh';
 const glyph:Record<string,string>={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
 
 type ChessRank = {user_id:string;username:string;rating:number;wins:number;losses:number;draws:number;games:number};
-export function ChessLeaderboard({userId}:{userId:string}) {
+export function ChessLeaderboard({userId}:{userId?:string}) {
  const [rows,setRows]=useState<ChessRank[]>([]);
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState('');
