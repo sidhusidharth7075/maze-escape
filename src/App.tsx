@@ -22,9 +22,6 @@ export default function App() {
   const [startLevel, setStartLevel] = useState(1);
   const [sudokuLevel, setSudokuLevel] = useState(1);
   const [authBusy, setAuthBusy] = useState(false);
-  const [otpPending, setOtpPending] = useState(false);
-  const [otp, setOtp] = useState('');
-  const [pendingEmail, setPendingEmail] = useState('');
   const [notice, setNotice] = useState('');
   const [help, setHelp] = useState(false);
 
@@ -75,54 +72,40 @@ export default function App() {
 
   const enterAccount = async () => {
     const cleanName = username.trim().replace(/\\s+/g, ' ');
-    const cleanEmail = (otpPending ? pendingEmail : email).trim().toLowerCase();
     if (!supabaseConfigured) {
       setNotice('Account services are unavailable. Check your Supabase environment settings.');
       return;
     }
-    if (!otpPending && authMode === 'register' && (cleanName.length < 2 || cleanName.length > 18)) {
+    if (authMode === 'register' && (cleanName.length < 2 || cleanName.length > 18)) {
       setNotice('Choose a player name between 2 and 18 characters.');
       return;
     }
-    if (!cleanEmail || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(cleanEmail)) {
+    if (!email.trim() || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim())) {
       setNotice('Enter a valid email address.');
       return;
     }
-    if (!otpPending && password.length < 8) {
+    if (password.length < 8) {
       setNotice('Your password must be at least 8 characters.');
       return;
     }
-    if (otpPending && !/^\\d{6,8}$/.test(otp.trim())) {
-      setNotice('Enter the verification code from your email.');
-      return;
-    }
-
     setAuthBusy(true);
     setNotice('');
     try {
-      let id: string;
+      let id: string | null;
       let playerName = cleanName;
-
-      if (authMode === 'register' && !otpPending) {
-        const result = await registerWithEmail(cleanEmail, password, cleanName);
+      if (authMode === 'register') {
+        const result = await registerWithEmail(email.trim(), password, cleanName);
         if (result.emailConfirmationRequired || !result.userId) {
-          setPendingEmail(cleanEmail);
-          setOtpPending(true);
-          setOtp('');
-          setNotice('We sent a verification code to your email. Enter it below to activate your account.');
+          setNotice('Account created. Check your email and click the confirmation link. Then return here and sign in.');
+          setAuthMode('login');
+          setPassword('');
           return;
         }
         id = result.userId;
-      } else if (authMode === 'register' && otpPending) {
-        id = await verifySignupOtp(cleanEmail, otp.trim());
-        playerName = cleanName || pendingEmail.split('@')[0].slice(0, 18);
-        setOtpPending(false);
-        setOtp('');
       } else {
-        id = await signInWithEmail(cleanEmail, password);
-        playerName = await getPlayerAccountName(id, localStorage.getItem('maze-escape-username') || cleanEmail.split('@')[0].slice(0, 18));
+        id = await signInWithEmail(email.trim(), password);
+        playerName = await getPlayerAccountName(id, localStorage.getItem('maze-escape-username') || email.trim().split('@')[0].slice(0, 18));
       }
-
       setGuestId(id);
       const [resumeAt, sudokuResumeAt] = await Promise.all([getPlayerProgress(id), getPlayerProgress(id, 'sudoku')]);
       setStartLevel(resumeAt);
@@ -132,9 +115,6 @@ export default function App() {
       setScreen('home');
       setShowAuth(false);
       setPassword('');
-      setOtpPending(false);
-      setOtp('');
-      setPendingEmail('');
     } catch (err) {
       setNotice(err instanceof Error ? err.message : 'Could not authenticate. Please try again.');
     } finally {
@@ -213,22 +193,16 @@ export default function App() {
                 ) : (
                   <div className="guest-entry account-entry">
                     <div className="auth-tabs">
-                      <button className={authMode === 'register' ? 'active' : ''} disabled={otpPending} onClick={() => { setAuthMode('register'); setNotice(''); }}>CREATE ACCOUNT</button>
-                      <button className={authMode === 'login' ? 'active' : ''} disabled={otpPending} onClick={() => { setAuthMode('login'); setNotice(''); }}>SIGN IN</button>
+                      <button className={authMode === 'register' ? 'active' : ''} onClick={() => { setAuthMode('register'); setNotice(''); }}>CREATE ACCOUNT</button>
+                      <button className={authMode === 'login' ? 'active' : ''} onClick={() => { setAuthMode('login'); setNotice(''); }}>SIGN IN</button>
                     </div>
-                    {authMode === 'register' && !otpPending && <><label htmlFor="account-name">PLAYER NAME</label><div className="guest-input-wrap"><UserRound size={17}/><input id="account-name" value={username} maxLength={18} onChange={(event) => setUsername(event.target.value)} placeholder="Your player name" /></div></>}
+                    {authMode === 'register' && <><label htmlFor="account-name">PLAYER NAME</label><div className="guest-input-wrap"><UserRound size={17}/><input id="account-name" value={username} maxLength={18} onChange={(event) => setUsername(event.target.value)} placeholder="Your player name" /></div></>}
                     <label htmlFor="account-email">EMAIL ADDRESS</label>
-                    <div className="guest-input-wrap"><Mail size={17}/><input id="account-email" type="email" autoComplete="email" value={otpPending ? pendingEmail : email} readOnly={otpPending} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" /></div>
-                    {otpPending ? <>
-                      <label htmlFor="account-otp">EMAIL VERIFICATION CODE</label>
-                      <div className="guest-input-wrap"><LockKeyhole size={17}/><input id="account-otp" inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={otp} onChange={(event) => setOtp(event.target.value.replace(/\\D/g, '').slice(0, 8))} onKeyDown={(event) => { if (event.key === 'Enter') void enterAccount(); }} placeholder="Enter the code from your email" /></div>
-                      <p>Enter the one-time code sent to {pendingEmail}. Check your spam folder if you cannot find it.</p>
-                    </> : <>
-                      <label htmlFor="account-password">PASSWORD</label>
-                      <div className="guest-input-wrap"><LockKeyhole size={17}/><input id="account-password" type="password" autoComplete={authMode === 'register' ? 'new-password' : 'current-password'} value={password} onChange={(event) => setPassword(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void enterAccount(); }} placeholder="At least 8 characters" /></div>
-                      <p>{authMode === 'register' ? 'One account keeps your game progress together.' : 'Sign in to access your games and saved progress.'}</p>
-                    </>}
-                    <button className="btn-primary start-button" disabled={authBusy} onClick={() => void enterAccount()}>{authBusy ? 'PLEASE WAIT…' : otpPending ? 'VERIFY EMAIL & CONTINUE' : authMode === 'register' ? 'REGISTER & SEND CODE' : 'SIGN IN & PLAY'} <ArrowRight size={18}/></button>
+                    <div className="guest-input-wrap"><Mail size={17}/><input id="account-email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" /></div>
+                    <label htmlFor="account-password">PASSWORD</label>
+                    <div className="guest-input-wrap"><LockKeyhole size={17}/><input id="account-password" type="password" autoComplete={authMode === 'register' ? 'new-password' : 'current-password'} value={password} onChange={(event) => setPassword(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void enterAccount(); }} placeholder="At least 8 characters" /></div>
+                    <p>{authMode === 'register' ? 'We will email you a confirmation link before your first sign-in.' : 'Sign in to access your games and saved progress.'}</p>
+                    <button className="btn-primary start-button" disabled={authBusy} onClick={() => void enterAccount()}>{authBusy ? 'PLEASE WAIT…' : authMode === 'register' ? 'REGISTER & SEND EMAIL' : 'SIGN IN & PLAY'} <ArrowRight size={18}/></button>
                     <button className="cancel-entry" onClick={() => { setShowAuth(false); setNotice(''); }}>CANCEL</button>
                   </div>
                 )}
