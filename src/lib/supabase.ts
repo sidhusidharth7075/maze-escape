@@ -29,6 +29,33 @@ export async function startGuestSession() {
   return data.user.id;
 }
 
+
+export async function savePlayerProfile(userId: string, username: string) {
+  if (!supabase) throw new Error('Account services are not configured.');
+  const cleanName = username.trim().replace(/\\s+/g, ' ');
+  if (cleanName.length < 2 || cleanName.length > 18) {
+    throw new Error('Player name must be between 2 and 18 characters.');
+  }
+  const { error } = await supabase.from('player_profiles').upsert({
+    user_id: userId,
+    username: cleanName,
+    updated_at: new Date().toISOString(),
+  }, { onConflict: 'user_id' });
+  if (error) {
+    if (error.code === '23505') throw new Error('That player name is already taken. Choose another name.');
+    throw error;
+  }
+  return cleanName;
+}
+
+export async function getPlayerProfileName(userId: string, fallback: string) {
+  if (!supabase) return fallback;
+  const { data, error } = await supabase.from('player_profiles')
+    .select('username').eq('user_id', userId).maybeSingle();
+  if (error) throw error;
+  return data?.username || fallback;
+}
+
 export async function saveGlobalScore(userId: string, username: string, level: number, time: number, moves: number) {
   if (!supabase) throw new Error('Global leaderboard is not configured yet.');
   const { data: current, error: readError } = await supabase
@@ -115,6 +142,9 @@ export async function registerWithEmail(email: string, password: string, usernam
     },
   });
   if (error) throw error;
+  if (data.session?.user) {
+    await savePlayerProfile(data.session.user.id, username);
+  }
   return {
     userId: data.session?.user.id ?? null,
     sessionActive: Boolean(data.session),
@@ -126,12 +156,11 @@ export async function signInWithEmail(email: string, password: string) {
   if (!supabase) throw new Error('Account services are not configured.');
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) throw error;
-  return {
-    userId: data.user.id,
-    username: typeof data.user.user_metadata?.username === 'string'
-      ? data.user.user_metadata.username
-      : null,
-  };
+  const metadataName = typeof data.user.user_metadata?.username === 'string'
+    ? data.user.user_metadata.username
+    : email.split('@')[0].slice(0, 18);
+  const username = await savePlayerProfile(data.user.id, metadataName);
+  return { userId: data.user.id, username };
 }
 
 export async function signOutAccount() {
@@ -142,6 +171,10 @@ export async function signOutAccount() {
 
 export async function getPlayerAccountName(userId: string, fallback: string) {
   if (!supabase) return fallback;
+  const { data: profile, error: profileError } = await supabase
+    .from('player_profiles').select('username').eq('user_id', userId).maybeSingle();
+  if (profileError) throw profileError;
+  if (profile?.username) return profile.username;
   const { data, error } = await supabase
     .from('game_scores')
     .select('username')
