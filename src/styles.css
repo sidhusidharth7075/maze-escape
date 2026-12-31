@@ -304,3 +304,32 @@
 }
 .chess-move-row strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:720px){.chess-move-list{max-height:220px}}
+
+
+/* Online chess Elo leaderboard */
+.chess-leaderboard{margin:18px auto 0;width:min(100%,1000px);padding:18px;border:1px solid #ffffff20;border-radius:10px;background:linear-gradient(145deg,#1d2944,#151f35);box-shadow:0 12px 32px #05081230}
+.chess-leaderboard-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}
+.chess-leaderboard-heading h3{margin:5px 0 0;color:#f1f5fc;font-size:15px;letter-spacing:1px}
+.chess-elo-pill{padding:5px 9px;border:1px solid #c6f36b55;border-radius:5px;color:#c6f36b;font:9px 'DM Mono',monospace;letter-spacing:1px}
+.chess-rank-head,.chess-rank-row{display:grid;grid-template-columns:minmax(0,1fr) 90px 70px;align-items:center;gap:10px}
+.chess-rank-head{padding:8px 10px;color:#8190aa;font:8px 'DM Mono',monospace;letter-spacing:1px;border-bottom:1px solid #ffffff16}
+.chess-rank-row{min-height:42px;padding:7px 10px;border-bottom:1px solid #ffffff0d;color:#dce5f5}
+.chess-rank-row:last-child{border-bottom:0}
+.chess-rank-row.is-you{background:#c6f36b12;border-radius:5px}
+.chess-rank-player{display:flex;align-items:center;gap:10px;min-width:0}
+.chess-rank-player b{width:20px;color:#91a0ba;font:10px 'DM Mono',monospace}
+.chess-rank-row:nth-child(1) .chess-rank-player b{color:#f5d36e}
+.chess-rank-row:nth-child(2) .chess-rank-player b{color:#c5d1e2}
+.chess-rank-row:nth-child(3) .chess-rank-player b{color:#d69b72}
+.chess-rank-player strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+.chess-rank-record{color:#9aa8c0;font:10px 'DM Mono',monospace}
+.chess-rank-rating{color:#c6f36b;text-align:right;font:700 12px 'DM Mono',monospace}
+.chess-leaderboard-empty,.chess-your-rank{margin:12px 0 2px;color:#9aa8c0;font-size:10px;line-height:1.6}
+.chess-your-rank{color:#c6f36b}
+.chess-side-panel .chess-leaderboard{width:auto;margin:14px 12px;padding:12px}
+.chess-side-panel .chess-leaderboard-heading h3{font-size:12px}
+.chess-side-panel .chess-rank-head,.chess-side-panel .chess-rank-row{grid-template-columns:minmax(0,1fr) 58px 48px;gap:5px;padding-left:5px;padding-right:5px}
+.chess-side-panel .chess-rank-player{gap:5px}
+.chess-side-panel .chess-rank-player strong{font-size:9px}
+.chess-side-panel .chess-rank-record,.chess-side-panel .chess-rank-rating{font-size:9px}
+@media(max-width:720px){.chess-leaderboard{padding:13px}.chess-rank-head,.chess-rank-row{grid-template-columns:minmax(0,1fr) 65px 55px;gap:5px}.chess-side-panel .chess-leaderboard{margin:12px}}
