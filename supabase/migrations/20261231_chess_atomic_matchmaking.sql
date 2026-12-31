@@ -58,7 +58,7 @@ begin
 
   -- No opponent is queued: create one waiting room for this player.
   loop
-    v_code := upper(substr(encode(gen_random_bytes(8), 'hex'), 1, 6));
+    v_code := upper(substr(md5(random()::text || clock_timestamp()::text || v_user::text), 1, 6));
     begin
       insert into public.chess_rooms
         (code, white_user_id, white_name, fen, pgn, status)
