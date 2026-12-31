@@ -3,9 +3,10 @@ import { useEffect, useState } from 'react';
 import { ArrowRight, Gamepad2, HelpCircle, LockKeyhole, Mail, Play, Sparkles, UserRound } from 'lucide-react';
 import { MazeGame } from './game/MazeGame';
 import { SudokuGame } from './game/SudokuGame';
+import { MultiplayerChess } from './game/MultiplayerChess';
 import { getPlayerAccountName, getPlayerProfileName, getPlayerProgress, registerWithEmail, saveGlobalScore, saveSudokuScore, signInWithEmail, signOutAccount, supabase, supabaseConfigured } from './lib/supabase';
 
-type Screen = 'home' | 'game' | 'sudoku';
+type Screen = 'home' | 'game' | 'sudoku' | 'multiplayer';
 type AuthMode = 'register' | 'login';
 const savedName = localStorage.getItem('maze-escape-username') ?? '';
 
@@ -244,6 +245,10 @@ export default function App() {
                   <div className="game-card-art sudoku-card-art"><div className="sudoku-card-grid">1 2 3<br/>4 5 6<br/>7 8 9</div><span className="game-status"><i /> PLAYABLE</span></div>
                   <div className="game-card-copy"><div className="game-card-kicker">NUMBER · LOGIC</div><h3>SUDOKU</h3><p>Fill the 9×9 grid. Every row, column and box needs numbers 1–9.</p><button className="game-card-play" onClick={() => { setNotice(''); setScreen('sudoku'); }}>PLAY NOW <ArrowRight size={16}/></button></div>
                 </article>
+                <article className="game-card game-card-live">
+                  <div className="game-card-art chess-card-art"><div className="chess-card-symbol">♟</div><span className="game-status"><i /> MULTIPLAYER</span></div>
+                  <div className="game-card-copy"><div className="game-card-kicker">STRATEGY · ONLINE · 1V1</div><h3>ONLINE CHESS</h3><p>Challenge a friend or find an opponent. Play live without a clock.</p><button className="game-card-play" onClick={() => { setNotice(''); setScreen('multiplayer'); }}>PLAY ONLINE <ArrowRight size={16}/></button></div>
+                </article>
                 <article className="game-card game-card-soon">
                   <div className="game-card-art arena-card-art"><Gamepad2 size={48}/><span className="game-status">IN DEVELOPMENT</span></div>
                   <div className="game-card-copy"><div className="game-card-kicker">PARTY · MULTIPLAYER</div><h3>CHAOS ARENA</h3><p>Fast, funny multiplayer challenges are planned for the arcade.</p><span className="game-card-disabled">COMING SOON</span></div>
@@ -268,6 +273,8 @@ export default function App() {
           </div>
         </section>
       )}
+
+      {screen === 'multiplayer' && guestId && <MultiplayerChess userId={guestId} username={activeName} onBack={() => setScreen('home')} />}
 
       {screen === 'sudoku' && (
         <section className="game-section">
