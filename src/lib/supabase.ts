@@ -109,7 +109,10 @@ export async function registerWithEmail(email: string, password: string, usernam
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { data: { username } },
+    options: {
+      data: { username },
+      emailRedirectTo: window.location.origin,
+    },
   });
   if (error) throw error;
   return {
