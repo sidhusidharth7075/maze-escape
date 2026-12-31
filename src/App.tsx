@@ -103,8 +103,12 @@ export default function App() {
         }
         id = result.userId;
       } else {
-        id = await signInWithEmail(email.trim(), password);
-        playerName = await getPlayerAccountName(id, localStorage.getItem('maze-escape-username') || email.trim().split('@')[0].slice(0, 18));
+        const account = await signInWithEmail(email.trim(), password);
+        id = account.userId;
+        playerName = await getPlayerAccountName(
+          id,
+          account.username || email.trim().split('@')[0].slice(0, 18),
+        );
       }
       setGuestId(id);
       const [resumeAt, sudokuResumeAt] = await Promise.all([getPlayerProgress(id), getPlayerProgress(id, 'sudoku')]);
