@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { ArrowRight, Gamepad2, HelpCircle, LockKeyhole, Mail, Play, Sparkles, UserRound } from 'lucide-react';
 import { MazeGame } from './game/MazeGame';
 import { SudokuGame } from './game/SudokuGame';
-import { MultiplayerChess } from './game/MultiplayerChess';
+import { ChessLeaderboard, MultiplayerChess } from './game/MultiplayerChess';
 import { getPlayerProfileName, getPlayerProgress, registerWithEmail, saveGlobalScore, saveSudokuScore, signInWithEmail, signOutAccount, supabase, supabaseConfigured } from './lib/supabase';
 
 type Screen = 'home' | 'game' | 'sudoku' | 'multiplayer';
@@ -232,6 +232,7 @@ export default function App() {
               <div className="arcade-ranking-grid">
                 <Leaderboard compact gameId="maze-escape" title="MAZE ESCAPE" />
                 <Leaderboard compact gameId="sudoku" title="SUDOKU" mode="sudoku" />
+                {guestId && <ChessLeaderboard userId={guestId} />}
               </div>
             </section>
             <section className="game-library">
