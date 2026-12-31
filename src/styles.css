@@ -259,3 +259,22 @@
  .chess-board{width:100%!important;max-width:600px!important}
  .chess-square .piece-white,.chess-square .piece-black{font-size:clamp(24px,8vw,48px)}
 }
+
+
+/* Chess reconnect, presence and queue timer */
+.chess-network-banner,.chess-waiting-banner,.chess-opponent-presence{display:flex;flex-direction:column;gap:5px;margin:12px 18px;padding:11px 12px;border:1px solid #ffffff20;border-radius:7px;background:#202d49}
+.chess-network-banner strong,.chess-waiting-banner strong{font-size:10px;letter-spacing:.5px;color:#ffd68b}
+.chess-network-banner span,.chess-waiting-banner span{font-size:10px;line-height:1.5;color:#aab8d0}
+.chess-network-banner.offline{border-color:#ff779b66;background:#3a2033}
+.chess-network-banner.offline strong{color:#ff9ab3}
+.chess-network-banner.reconnecting{border-color:#ffd68b66}
+.chess-waiting-banner{flex-direction:row;align-items:center;justify-content:space-between;border-color:#c6f36b35}
+.chess-waiting-banner strong{color:#c6f36b}
+.chess-waiting-banner span{font:11px 'DM Mono',monospace;color:#eef4ff}
+.chess-opponent-presence{flex-direction:row;align-items:center;gap:8px;color:#9eabc3;font-size:10px}
+.chess-opponent-presence i{width:7px;height:7px;border-radius:50%;background:#d2a85e;flex:0 0 7px}
+.chess-opponent-presence.online i{background:#c6f36b;box-shadow:0 0 8px #c6f36b}
+.chess-opponent-presence.online{color:#c6f36b}
+.chess-opponent-presence.unknown{color:#aab8d0}
+.chess-lobby .chess-network-banner{margin:14px 0}
+@media(max-width:720px){.chess-network-banner,.chess-waiting-banner,.chess-opponent-presence{margin:10px 12px}.chess-waiting-banner{align-items:flex-start;flex-direction:column;gap:4px}}
