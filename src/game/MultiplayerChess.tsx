@@ -3,7 +3,7 @@ import { Chess, type Square } from 'chess.js';
 import { ArrowLeft, Copy, Swords, Users } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
-type Room = { id:string; code:string; white_user_id:string; black_user_id:string|null; white_name:string; black_name:string|null; fen:string; pgn:string; status:'waiting'|'active'|'finished'; result:string|null };
+type Room = { id:string; created_at?:string; code:string; white_user_id:string; black_user_id:string|null; white_name:string; black_name:string|null; fen:string; pgn:string; status:'waiting'|'active'|'finished'; result:string|null };
 type Props = { userId:string; username:string; onBack:()=>void };
 const files='abcdefgh';
 const glyph:Record<string,string>={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
@@ -11,8 +11,25 @@ const glyph:Record<string,string>={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'�
 export function MultiplayerChess({userId,username,onBack}:Props) {
  const [room,setRoom]=useState<Room|null>(null),[game,setGame]=useState(()=>new Chess()),[selected,setSelected]=useState<Square|null>(null);
  const [code,setCode]=useState(''),[joining,setJoining]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
+ const [connection,setConnection]=useState<'connected'|'reconnecting'|'offline'>('connected');
+ const [opponentOnline,setOpponentOnline]=useState<boolean|null>(null);
+ const [waitSeconds,setWaitSeconds]=useState(0);
+ const roomStorageKey='maze-escape-chess-room-'+userId;
  const refresh=useCallback(async(id:string)=>{if(!supabase)return;const {data,error}=await supabase.from('chess_rooms').select('*').eq('id',id).single();if(error){setMessage(error.message);return;}const r=data as Room;setRoom(r);const g=new Chess();try{if(r.pgn)g.loadPgn(r.pgn);else g.load(r.fen);}catch{g.load(r.fen);}setGame(g);setSelected(null);},[]);
- useEffect(()=>{if(!room||!supabase)return;const channel=supabase.channel('chess-'+room.id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'chess_rooms',filter:'id=eq.'+room.id},p=>{const r=p.new as Room;setRoom(r);const g=new Chess();try{if(r.pgn)g.loadPgn(r.pgn);else g.load(r.fen);}catch{g.load(r.fen);}setGame(g);setSelected(null);}).subscribe(status=>{if(status==='SUBSCRIBED')void refresh(room.id);});return()=>{void supabase?.removeChannel(channel);};},[room?.id,refresh]);
+ useEffect(()=>{if(!room||!supabase)return;
+  const opponentId=room.white_user_id===userId?room.black_user_id:room.white_user_id;
+  const channel=supabase.channel('chess-'+room.id,{config:{presence:{key:userId}}})
+   .on('postgres_changes',{event:'UPDATE',schema:'public',table:'chess_rooms',filter:'id=eq.'+room.id},p=>{const r=p.new as Room;setRoom(r);const g=new Chess();try{if(r.pgn)g.loadPgn(r.pgn);else g.load(r.fen);}catch{g.load(r.fen);}setGame(g);setSelected(null);})
+   .on('presence',{event:'sync'},()=>{const state=channel.presenceState() as Record<string,Array<{user_id?:string}>>;setOpponentOnline(!!opponentId&&Object.values(state).flat().some(p=>p.user_id===opponentId));})
+   .subscribe(async status=>{if(status==='SUBSCRIBED'){setConnection('connected');await channel.track({user_id:userId,online:true,at:new Date().toISOString()});void refresh(room.id);}else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){setConnection(navigator.onLine?'reconnecting':'offline');}});
+  const onOnline=()=>{setConnection('reconnecting');void refresh(room.id);void channel.subscribe();};
+  const onOffline=()=>setConnection('offline');
+  window.addEventListener('online',onOnline);window.addEventListener('offline',onOffline);
+  return()=>{window.removeEventListener('online',onOnline);window.removeEventListener('offline',onOffline);void supabase?.removeChannel(channel);};
+ },[room?.id,room?.white_user_id,room?.black_user_id,userId,refresh]);
+ useEffect(()=>{if(room){window.localStorage.setItem(roomStorageKey,room.id);if(room.status==='finished')window.localStorage.removeItem(roomStorageKey);}else{setOpponentOnline(null);}},[room,roomStorageKey]);
+ useEffect(()=>{if(room)return;const saved=window.localStorage.getItem(roomStorageKey);if(saved)void refresh(saved);},[room,roomStorageKey,refresh]);
+ useEffect(()=>{if(!room||room.status!=='waiting'||!room.created_at){setWaitSeconds(0);return;}const update=()=>setWaitSeconds(Math.max(0,Math.floor((Date.now()-new Date(room.created_at!).getTime())/1000)));update();const timer=window.setInterval(update,1000);return()=>window.clearInterval(timer);},[room?.id,room?.status,room?.created_at]);
  const create=async()=>{if(!supabase)return;setBusy(true);setMessage('');try{let made:Room|null=null;for(let i=0;i<5&&!made;i++){const code=Math.random().toString(36).slice(2,8).toUpperCase();const {data,error}=await supabase.from('chess_rooms').insert({code,white_user_id:userId,white_name:username,fen:new Chess().fen(),pgn:'',status:'waiting'}).select('*').single();if(!error)made=data as Room;else if(error.code!=='23505')throw error;}if(!made)throw new Error('Could not create a room. Try again.');setRoom(made);setGame(new Chess());}catch(e){setMessage(e instanceof Error?e.message:'Could not create room.');}finally{setBusy(false);}};
  const join=async(roomCode:string)=>{if(!supabase)return;setBusy(true);setMessage('');try{const {data:found,error}=await supabase.from('chess_rooms').select('*').eq('code',roomCode.trim().toUpperCase()).eq('status','waiting').is('black_user_id',null).maybeSingle();if(error)throw error;if(!found)throw new Error('Room not found or already full.');if(found.white_user_id===userId)throw new Error('Share this room code with another player.');const {data,error:e}=await supabase.from('chess_rooms').update({black_user_id:userId,black_name:username,status:'active',updated_at:new Date().toISOString()}).eq('id',found.id).eq('status','waiting').is('black_user_id',null).select('*').maybeSingle();if(e)throw e;if(!data)throw new Error('Another player joined first. Try again.');await refresh(data.id);}catch(e){setMessage(e instanceof Error?e.message:'Could not join room.');}finally{setBusy(false);}};
  const random=async()=>{if(!supabase)return;setBusy(true);setMessage('Finding an opponent…');try{const {data,error}=await supabase.rpc('find_or_create_chess_match',{p_username:username});if(error)throw error;const matched=(Array.isArray(data)?data[0]:data) as Room|null;if(!matched)throw new Error('Matchmaking did not return a room. Please try again.');await refresh(matched.id);setMessage(matched.status==='waiting'?'You are in the matchmaking queue. Waiting for another player…':'Opponent found. Game ready!');}catch(e){setMessage(e instanceof Error?e.message:'Matchmaking failed. Run the latest chess matchmaking SQL migration in Supabase.');}finally{setBusy(false);}};
