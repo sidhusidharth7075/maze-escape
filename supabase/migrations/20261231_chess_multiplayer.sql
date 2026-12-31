@@ -16,5 +16,7 @@ create policy "View available chess rooms" on public.chess_rooms for select to a
 drop policy if exists "Create own chess rooms" on public.chess_rooms;
 create policy "Create own chess rooms" on public.chess_rooms for insert to authenticated with check(auth.uid()=white_user_id);
 drop policy if exists "Participants update chess rooms" on public.chess_rooms;
-create policy "Participants update chess rooms" on public.chess_rooms for update to authenticated using(auth.uid()=white_user_id or auth.uid()=black_user_id) with check(auth.uid()=white_user_id or auth.uid()=black_user_id);
+create policy "Participants update chess rooms" on public.chess_rooms for update to authenticated
+ using(auth.uid()=white_user_id or auth.uid()=black_user_id or (status='waiting' and black_user_id is null))
+ with check(auth.uid()=white_user_id or auth.uid()=black_user_id);
 do $$ begin alter publication supabase_realtime add table public.chess_rooms; exception when duplicate_object then null; end $$;
