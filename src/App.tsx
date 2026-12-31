@@ -33,7 +33,12 @@ export default function App() {
         if (!supabase) return;
         const { data: { session }, error } = await supabase.auth.getSession();
         if (error) throw error;
-        if (!active || !session?.user) return;
+        if (!active || !session?.user || session.user.is_anonymous || !session.user.email_confirmed_at) {
+          if (session?.user?.is_anonymous) {
+            await supabase.auth.signOut({ scope: 'local' });
+          }
+          return;
+        }
 
         const id = session.user.id;
         const fallbackName =
