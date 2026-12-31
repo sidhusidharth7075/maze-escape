@@ -232,7 +232,7 @@ export default function App() {
               <div className="arcade-ranking-grid">
                 <Leaderboard compact gameId="maze-escape" title="MAZE ESCAPE" />
                 <Leaderboard compact gameId="sudoku" title="SUDOKU" mode="sudoku" />
-                {guestId && <ChessLeaderboard userId={guestId} />}
+                <ChessLeaderboard userId={guestId ?? undefined} />
               </div>
             </section>
             <section className="game-library">
