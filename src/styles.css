@@ -278,3 +278,29 @@
 .chess-opponent-presence.unknown{color:#aab8d0}
 .chess-lobby .chess-network-banner{margin:14px 0}
 @media(max-width:720px){.chess-network-banner,.chess-waiting-banner,.chess-opponent-presence{margin:10px 12px}.chess-waiting-banner{align-items:flex-start;flex-direction:column;gap:4px}}
+
+
+/* Keep chess move history as a single vertical list of paired turns */
+.chess-panel-section{width:100%;min-width:0}
+.chess-panel-title{width:100%;min-width:0}
+.chess-move-list{
+ display:grid!important;
+ grid-template-columns:minmax(0,1fr)!important;
+ grid-auto-flow:row!important;
+ align-content:start;
+ width:100%!important;
+ min-width:0;
+ max-height:310px;
+ overflow-y:auto;
+ overflow-x:hidden;
+ gap:2px;
+}
+.chess-move-row{
+ display:grid!important;
+ grid-template-columns:32px minmax(0,1fr) minmax(0,1fr)!important;
+ width:100%!important;
+ min-width:0;
+ box-sizing:border-box;
+}
+.chess-move-row strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:720px){.chess-move-list{max-height:220px}}
